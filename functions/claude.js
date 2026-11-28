@@ -1,5 +1,3 @@
-const Anthropic = require("@anthropic-ai/sdk");
-
 const MODEL = "claude-sonnet-5-5";
 
 /**
@@ -35,6 +33,9 @@ function toClaudeRequest(messages) {
  * @return {Promise<string>} The reply text.
  */
 async function askClaude(key, messages) {
+  // Loaded here, not at the top: the SDK is slow to load, and Firebase's
+  // deploy step (10s limit) and cold starts don't need it.
+  const Anthropic = require("@anthropic-ai/sdk");
   const client = new Anthropic({apiKey: key, timeout: 90000, maxRetries: 1});
   const request = toClaudeRequest(messages);
   const response = await client.beta.messages.create({
