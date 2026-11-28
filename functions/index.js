@@ -70,7 +70,14 @@ exports.callAI = onRequest(
       try {
         uid = await callerUid(req);
       } catch (err) {
-        return res.status(401).json({error: "Invalid sign-in token"});
+        logger.warn("callAI token rejected",
+            {code: err.code, msg: err.message});
+        // Until REQUIRE_AUTH is on, a bad token is treated like no token
+        // (which is already allowed) instead of failing the chat.
+        if (REQUIRE_AUTH) {
+          return res.status(401).json({error: "Invalid sign-in token"});
+        }
+        uid = null;
       }
       if (!uid) {
         if (REQUIRE_AUTH) {
