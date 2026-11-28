@@ -100,7 +100,7 @@ class _OpportunityStatsScreenState extends State<OpportunityStatsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.usageStats)),
+      appBar: AppBar(centerTitle: true, title: const AppLogo()),
       body: ContentWidth(
         child: FutureBuilder<_StatsData>(
           future: _data,

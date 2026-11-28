@@ -104,7 +104,8 @@ class PendingOpportunitiesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.l10n.reviewQueue),
+        centerTitle: true,
+        title: const AppLogo(),
         actions: [
           IconButton(
             tooltip: context.l10n.opportunitySources,
