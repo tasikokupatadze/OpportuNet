@@ -389,7 +389,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                 String message =
                                     context.l10n.registrationFailed;
 
-                                if (e.code == 'email-already-in-use') {
+                                if (accountCreated) {
+                                  // e.g. sendEmailVerification failed after
+                                  // the account already exists.
+                                  message = context.l10n.accountPartlyCreated;
+                                } else if (e.code == 'email-already-in-use') {
                                   message = context.l10n.emailInUse;
                                 } else if (e.code == 'weak-password') {
                                   message =
