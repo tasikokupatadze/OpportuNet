@@ -26,6 +26,41 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final TextEditingController namectrl = TextEditingController();
   final TextEditingController surnamectrl = TextEditingController();
 
+  /// Signs in to an account an earlier sign-up attempt created but did not
+  /// finish (no profile, or email still unverified). Returns null, signed
+  /// out, when the password is wrong or the account is already complete.
+  Future<UserCredential?> _signInToUnfinishedAccount(
+    String email,
+    String password,
+  ) async {
+    final UserCredential credential;
+    try {
+      credential = await FirebaseAuth.instance
+          .signInWithEmailAndPassword(email: email, password: password);
+    } on FirebaseAuthException {
+      return null;
+    }
+    final user = credential.user!;
+    await user.reload();
+    final profile = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .get();
+    final unfinished = !profile.exists ||
+        (profile.data()?['requiresEmailVerification'] == true &&
+            !(FirebaseAuth.instance.currentUser?.emailVerified ?? false));
+    if (unfinished) return credential;
+    await _signOutQuietly();
+    return null;
+  }
+
+  /// Leaves no half-created account signed in; a failure here is ignored.
+  Future<void> _signOutQuietly() async {
+    try {
+      await NotificationService.instance.signOut();
+    } catch (_) {}
+  }
+
   bool isPasswordValid(String password) {
     return password.length >= 8 &&
         RegExp(r'[A-Za-z]').hasMatch(password) &&
@@ -328,29 +363,47 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                     .setLanguageCode(context.appLanguageCode);
                                 final email = signupemailctrl.text.trim();
 
-                                final userCredential = await FirebaseAuth
-                                    .instance
-                                    .createUserWithEmailAndPassword(
-                                  email: email,
-                                  password: pswrdctrl.text,
-                                );
+                                UserCredential userCredential;
+                                var resumed = false;
+                                try {
+                                  userCredential = await FirebaseAuth.instance
+                                      .createUserWithEmailAndPassword(
+                                    email: email,
+                                    password: pswrdctrl.text,
+                                  );
+                                } on FirebaseAuthException catch (e) {
+                                  if (e.code != 'email-already-in-use') rethrow;
+                                  // An earlier attempt may have created the
+                                  // account and then failed; finish it.
+                                  final unfinished =
+                                      await _signInToUnfinishedAccount(
+                                    email,
+                                    pswrdctrl.text,
+                                  );
+                                  if (unfinished == null) rethrow;
+                                  userCredential = unfinished;
+                                  resumed = true;
+                                }
                                 accountCreated = true;
 
                                 final user = userCredential.user!;
-
-                                await FirebaseFirestore.instance
+                                final profileRef = FirebaseFirestore.instance
                                     .collection('users')
-                                    .doc(user.uid)
-                                    .set({
-                                  'name': namectrl.text.trim(),
-                                  'surname': surnamectrl.text.trim(),
-                                  'role': 'user',
-                                  'aboutMe': '',
-                                  'profileImage': '',
-                                  'age': '',
-                                  'requiresEmailVerification': true,
-                                  'createdAt': FieldValue.serverTimestamp(),
-                                });
+                                    .doc(user.uid);
+
+                                if (!resumed ||
+                                    !(await profileRef.get()).exists) {
+                                  await profileRef.set({
+                                    'name': namectrl.text.trim(),
+                                    'surname': surnamectrl.text.trim(),
+                                    'role': 'user',
+                                    'aboutMe': '',
+                                    'profileImage': '',
+                                    'age': '',
+                                    'requiresEmailVerification': true,
+                                    'createdAt': FieldValue.serverTimestamp(),
+                                  });
+                                }
 
                                 await user.sendEmailVerification();
                                 await NotificationService.instance.signOut();
@@ -389,6 +442,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                   // e.g. sendEmailVerification failed after
                                   // the account already exists.
                                   message = context.l10n.accountPartlyCreated;
+                                  await _signOutQuietly();
                                 } else if (e.code == 'email-already-in-use') {
                                   message = context.l10n.emailInUse;
                                 } else if (e.code == 'weak-password') {
@@ -403,6 +457,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                   SnackBar(content: Text(message)),
                                 );
                               } catch (e) {
+                                if (accountCreated) await _signOutQuietly();
                                 if (!context.mounted) return;
 
                                 ScaffoldMessenger.of(context).showSnackBar(
