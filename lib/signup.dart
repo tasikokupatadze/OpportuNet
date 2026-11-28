@@ -322,6 +322,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                               }
 
                               setState(() => _isSigningUp = true);
+                              var accountCreated = false;
                               try {
                                 await FirebaseAuth.instance
                                     .setLanguageCode(context.appLanguageCode);
@@ -333,6 +334,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                   email: email,
                                   password: pswrdctrl.text,
                                 );
+                                accountCreated = true;
 
                                 final user = userCredential.user!;
 
@@ -383,7 +385,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                 String message =
                                     context.l10n.registrationFailed;
 
-                                if (e.code == 'email-already-in-use') {
+                                if (accountCreated) {
+                                  // e.g. sendEmailVerification failed after
+                                  // the account already exists.
+                                  message = context.l10n.accountPartlyCreated;
+                                } else if (e.code == 'email-already-in-use') {
                                   message = context.l10n.emailInUse;
                                 } else if (e.code == 'weak-password') {
                                   message = context.l10n.strongerPassword;
@@ -402,7 +408,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(
-                                      context.l10n.accountPartlyCreated,
+                                      accountCreated
+                                          ? context.l10n.accountPartlyCreated
+                                          : context.l10n.registrationFailed,
                                     ),
                                   ),
                                 );
