@@ -2,14 +2,14 @@ const {setGlobalOptions} = require("firebase-functions/v2");
 const {onRequest} = require("firebase-functions/v2/https");
 const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
-const axios = require("axios");
 const cors = require("cors")({origin: true});
 const {defineSecret} = require("firebase-functions/params");
 
 const {draftMessages} = require("./opportunity-prompt");
 const {tbilisiDay} = require("./stats-logic");
+const {askClaude} = require("./claude");
 
-const GROQ_API_KEY = defineSecret("GROQ_API_KEY");
+const ANTHROPIC_API_KEY = defineSecret("ANTHROPIC_API_KEY");
 
 admin.initializeApp();
 setGlobalOptions({maxInstances: 10});
@@ -36,7 +36,7 @@ async function callerUid(req) {
 }
 
 /**
- * Checks the chat messages the app sends before they reach Groq.
+ * Checks the chat messages the app sends before they reach Claude.
  * @param {*} messages The request's messages field.
  * @return {boolean} Whether the messages are a reasonable chat.
  */
@@ -53,7 +53,7 @@ function validMessages(messages) {
 }
 
 exports.callAI = onRequest(
-    {secrets: [GROQ_API_KEY]},
+    {secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 120},
     async (req, res) => {
       await new Promise((resolve, reject) => {
         cors(req, res, (err) => {
@@ -89,36 +89,19 @@ exports.callAI = onRequest(
       if (!validMessages(messages)) {
         return res.status(400).json({error: "Invalid messages"});
       }
-      const t = Number(req.body.temperature);
-      const temperature = isDraft ? 0.1 : t >= 0 && t <= 1.5 ? t : 0.7;
 
       try {
-        const key = GROQ_API_KEY.value();
+        const key = ANTHROPIC_API_KEY.value();
         if (!key) {
-          logger.error("Missing GROQ API key");
+          logger.error("Missing Anthropic API key");
           return res.status(500).json({error: "AI is not configured"});
         }
-        const response = await axios.post(
-            "https://api.groq.com/openai/v1/chat/completions",
-            {
-              model: "openai/gpt-oss-120b",
-              messages: messages,
-              temperature: temperature,
-            },
-            {
-              headers: {
-                "Authorization": `Bearer ${key}`,
-                "Content-Type": "application/json",
-              },
-              timeout: 60000,
-            },
-        );
-        res.json(response.data);
+        const text = await askClaude(key, messages);
+        // Same shape the Groq (OpenAI-style) API returned, so app versions
+        // already installed keep working.
+        res.json({choices: [{message: {role: "assistant", content: text}}]});
       } catch (error) {
-        logger.error(
-            (error.response && error.response.data) || error.message,
-            {uid},
-        );
+        logger.error(error.message, {uid, status: error.status});
         // Details stay in the logs; the app only needs to know it failed.
         res.status(502).json({error: "AI request failed"});
       }
@@ -128,4 +111,4 @@ exports.aggregateOpportunityStats =
     require("./stats").aggregateOpportunityStats;
 
 exports.collectOpportunities =
-    require("./collect").collectOpportunitiesJob(GROQ_API_KEY);
+    require("./collect").collectOpportunitiesJob(ANTHROPIC_API_KEY);

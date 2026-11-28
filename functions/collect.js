@@ -5,6 +5,7 @@ const axios = require("axios");
 const {parseFeed, normalizeUrl, pendingId} = require("./collect-logic");
 const {draftMessages, parseDraft} = require("./opportunity-prompt");
 const {tbilisiDay} = require("./stats-logic");
+const {askClaude} = require("./claude");
 
 const MAX_SOURCES = 20;
 const MAX_NEW_PER_SOURCE = 5;
@@ -12,31 +13,14 @@ const MAX_NEW_PER_RUN = 25;
 const SECTIONS = ["olympiads", "volunteering", "exchange"];
 
 /**
- * Asks Groq to turn one article into listing fields.
- * @param {string} key The Groq API key.
+ * Asks Claude to turn one article into listing fields.
+ * @param {string} key The Anthropic API key.
  * @param {string} text The article text.
  * @param {string} today YYYY-MM-DD.
  * @return {Promise<object|null>} The parsed draft, or null.
  */
 async function draftFromText(key, text, today) {
-  const response = await axios.post(
-      "https://api.groq.com/openai/v1/chat/completions",
-      {
-        model: "openai/gpt-oss-120b",
-        messages: draftMessages(text, today),
-        temperature: 0.1,
-      },
-      {
-        headers: {
-          "Authorization": `Bearer ${key}`,
-          "Content-Type": "application/json",
-        },
-        timeout: 60000,
-      },
-  );
-  const choice = response.data && response.data.choices &&
-    response.data.choices[0];
-  return parseDraft(choice && choice.message && choice.message.content);
+  return parseDraft(await askClaude(key, draftMessages(text, today)));
 }
 
 /**
@@ -62,7 +46,7 @@ async function publishedUrls(db) {
 /**
  * Daily: reads the organizers' RSS sources, drafts new articles with AI and
  * queues them in pendingOpportunities for review. Never publishes.
- * @param {string} key The Groq API key.
+ * @param {string} key The Anthropic API key.
  * @return {Promise<object>} Counts for the log.
  */
 async function collect(key) {
@@ -126,8 +110,8 @@ async function collect(key) {
 }
 
 /**
- * Exports the scheduled job; the Groq secret comes from index.js.
- * @param {object} secret The GROQ_API_KEY secret param.
+ * Exports the scheduled job; the Anthropic secret comes from index.js.
+ * @param {object} secret The ANTHROPIC_API_KEY secret param.
  * @return {object} The scheduled function.
  */
 function collectOpportunitiesJob(secret) {
