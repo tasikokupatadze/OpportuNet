@@ -31,6 +31,16 @@ service cloud.firestore {
       allow create, update, delete: if isOrganizer();
     }
 
+    match /camps/{activityId} {
+      allow read: if true;
+      allow create, update, delete: if isOrganizer();
+    }
+
+    match /scholarships/{activityId} {
+      allow read: if true;
+      allow create, update, delete: if isOrganizer();
+    }
+
     match /users/{userId} {
       allow read: if signedIn();
 
@@ -81,7 +91,7 @@ service cloud.firestore {
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(
           ['key', 'section', 'opportunityId', 'lang', 'savedAt', 'lastReminderDays'])
-        && request.resource.data.section in ['olympiads', 'volunteering', 'exchange']
+        && request.resource.data.section in ['olympiads', 'volunteering', 'exchange', 'camps', 'scholarships']
         && request.resource.data.opportunityId is string
         && request.resource.data.opportunityId.size() > 0
         && request.resource.data.opportunityId.size() <= 128
@@ -226,7 +236,7 @@ service cloud.firestore {
           ['uid', 'type', 'section', 'opportunityId', 'day', 'createdAt'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.type in ['view', 'save', 'share']
-        && request.resource.data.section in ['olympiads', 'volunteering', 'exchange']
+        && request.resource.data.section in ['olympiads', 'volunteering', 'exchange', 'camps', 'scholarships']
         && request.resource.data.opportunityId is string
         && request.resource.data.opportunityId.size() > 0
         && request.resource.data.opportunityId.size() <= 200

@@ -11,7 +11,7 @@ const {askClaude} = require("./claude");
 const MAX_SOURCES = 20;
 const MAX_NEW_PER_SOURCE = 5;
 const MAX_NEW_PER_RUN = 25;
-const SECTIONS = ["olympiads", "volunteering", "exchange"];
+const {CATEGORIES: SECTIONS} = require("./opportunity-prompt");
 
 /**
  * Asks Claude to turn one article into listing fields.

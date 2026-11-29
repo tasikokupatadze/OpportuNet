@@ -1,5 +1,5 @@
 import 'app_ui.dart';
-import 'home_feed.dart' show categoryLabel, subjectLabel;
+import 'home_feed.dart' show categoryLabel, kCategories, subjectLabel;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -93,9 +93,7 @@ OpportunityDraft? parseOpportunityDraft(String reply) {
         : "",
     age: text("ageRequirements", 40),
     cost: text("cost", 60),
-    category: const {"olympiads", "volunteering", "exchange"}.contains(category)
-        ? category
-        : null,
+    category: kCategories.containsKey(category) ? category : null,
     subjects: {
       if (rawSubjects is List)
         for (final subject in kActivitySubjects)
@@ -156,6 +154,8 @@ class _AddActivityScreenState extends State<AddActivityScreen> {
     "olympiads": "Olympiads",
     "volunteering": "Volunteering",
     "exchange": "Exchange Programs",
+    "camps": "Camps",
+    "scholarships": "Scholarships & Grants",
   };
 
   File? _selectedImage;

@@ -1,5 +1,7 @@
 const TYPES = ["view", "save", "share"];
-const SECTIONS = ["olympiads", "volunteering", "exchange"];
+const SECTIONS = [
+  "olympiads", "volunteering", "exchange", "camps", "scholarships",
+];
 
 /**
  * Today's date in Georgia (UTC+4 all year) as YYYY-MM-DD, the same day

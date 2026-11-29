@@ -17,12 +17,16 @@ const Map<String, IconData> kCategories = {
   "olympiads": Icons.emoji_events_rounded,
   "volunteering": Icons.volunteer_activism_rounded,
   "exchange": Icons.flight_takeoff_rounded,
+  "camps": Icons.cabin_rounded,
+  "scholarships": Icons.savings_rounded,
 };
 
 String categoryLabel(BuildContext context, String key) => switch (key) {
       "olympiads" => context.l10n.catOlympiads,
       "volunteering" => context.l10n.catVolunteering,
       "exchange" => context.l10n.catExchange,
+      "camps" => context.l10n.catCamps,
+      "scholarships" => context.l10n.catScholarships,
       _ => key,
     };
 
@@ -1072,7 +1076,7 @@ class OpportunityCard extends StatelessWidget {
           kSubjectIcons[subject] ?? Icons.school_outlined,
           subjectLabel(context, subject),
         ),
-      if (section == "exchange" && duration.isNotEmpty)
+      if ((section == "exchange" || section == "camps") && duration.isNotEmpty)
         (Icons.schedule_rounded, duration),
       if (age.isNotEmpty) (Icons.person_outline_rounded, age),
       (

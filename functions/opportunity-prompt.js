@@ -6,7 +6,9 @@ const SUBJECTS = [
   "Programming", "Astrophysics", "Linguistics", "English", "Economics",
   "Other",
 ];
-const CATEGORIES = ["olympiads", "volunteering", "exchange"];
+const CATEGORIES = [
+  "olympiads", "volunteering", "exchange", "camps", "scholarships",
+];
 const MAX_POST_CHARS = 6000;
 
 /**
@@ -32,7 +34,9 @@ function draftMessages(post, today) {
   "title": "official name of the opportunity",
   "description": "2-4 plain English sentences: what it is, who it is for, ` +
         `what participants get",
-  "category": "olympiads" or "volunteering" or "exchange",
+  "category": one of ${CATEGORIES.map((c) => `"${c}"`).join(", ")} ` +
+        `("camps" for academic camps and summer or winter schools, ` +
+        `"scholarships" for scholarships, grants and funded fellowships),
   "subjects": [zero or more of: ${SUBJECTS.join(", ")}],
   "website": "application or info URL exactly as written in the post",
   "ageRequirements": "like 14-18, 16+ or Grades 9-11",
