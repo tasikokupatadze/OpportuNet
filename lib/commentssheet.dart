@@ -130,7 +130,8 @@ class _CommentsSheetState extends State<CommentsSheet> {
       final String surname = userData["surname"] ?? "";
       final String profileImage = userData["profileImage"] ?? "";
 
-      await _commentsRef.add({
+      final batch = FirebaseFirestore.instance.batch();
+      batch.set(_commentsRef.doc(), {
         "userId": user.uid,
         "name": name,
         "surname": surname,
@@ -142,12 +143,10 @@ class _CommentsSheetState extends State<CommentsSheet> {
         "commentsCount": 0,
       });
 
-      await FirebaseFirestore.instance
-          .collection("posts")
-          .doc(widget.postId)
-          .set({
+      batch.update(_commentsRef.parent!, {
         "commentsCount": FieldValue.increment(1),
-      }, SetOptions(merge: true));
+      });
+      await batch.commit();
 
       if (mounted && _commentCtrl.text.trim() == commentText) {
         _commentCtrl.clear();

@@ -1,4 +1,3 @@
-import 'notification_service.dart';
 import 'app_ui.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -6,7 +5,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'signup.dart';
-import 'main.dart';
 import 'resetpass.dart';
 
 import 'package:google_sign_in/google_sign_in.dart';
@@ -47,6 +45,9 @@ Future<void> createUserDoc(User user, {String? name, String? surname}) async {
       'surname':
           surname ?? (nameParts.length > 1 ? nameParts.skip(1).join(' ') : ''),
       'role': 'user',
+      if (!user.emailVerified &&
+          user.providerData.any((info) => info.providerId == 'password'))
+        'requiresEmailVerification': true,
       'aboutMe': '',
       'profileImage': '',
       'age': '',
@@ -339,63 +340,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                 final email = loginemailctrl.text.trim();
                                 final password = loginpswrdctrl.text;
 
-                                final userCredential =
-                                    await signInWithEmailAutoLink(
-                                  email,
-                                  password,
-                                );
-
-                                final user = userCredential?.user;
-                                if (user == null) return;
-
-                                await user.reload();
-
-                                final refreshedUser =
-                                    FirebaseAuth.instance.currentUser!;
-
-                                final userDoc = await FirebaseFirestore.instance
-                                    .collection('users')
-                                    .doc(refreshedUser.uid)
-                                    .get();
-
-                                final requiresVerification = userDoc
-                                        .data()?['requiresEmailVerification'] ==
-                                    true;
-
-                                if (requiresVerification &&
-                                    !refreshedUser.emailVerified) {
-                                  await NotificationService.instance.signOut();
-
-                                  if (!context.mounted) return;
-
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        context.l10n.verifyEmailFirst,
-                                      ),
-                                    ),
-                                  );
-                                  return;
-                                }
-
-                                if (requiresVerification &&
-                                    refreshedUser.emailVerified) {
-                                  await userDoc.reference.update({
-                                    'requiresEmailVerification': false,
-                                  });
-                                }
-
-                                await createUserDoc(refreshedUser);
-
-                                if (!context.mounted) return;
-
-                                Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const HomeScreen(),
-                                  ),
-                                );
+                                await signInWithEmailAutoLink(email, password);
                               } on FirebaseAuthException catch (e) {
+                                if (!context.mounted) return;
                                 String message;
 
                                 switch (e.code) {
@@ -500,16 +447,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           : () async {
                               setState(() => _isGoogleSigningIn = true);
                               try {
-                                final result = await handleGoogleAutoLink();
-                                if (result?.user == null || !context.mounted) {
-                                  return;
-                                }
-                                Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const HomeScreen(),
-                                  ),
-                                );
+                                await handleGoogleAutoLink();
                               } on FirebaseAuthException catch (e) {
                                 debugPrint(
                                   'GOOGLE AUTH: ${e.code}: ${e.message}',

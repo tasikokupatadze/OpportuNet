@@ -11,11 +11,10 @@ const kPlayStoreUrl =
 
 /// The text sent when a student shares an opportunity: title, its website
 /// (when it has one) and a line pointing to the app.
-String opportunityShareText(String title, String website, String appLine) => [
-      title.trim(),
-      website.trim(),
-      appLine
-    ].where((line) => line.isNotEmpty).join('\n');
+String opportunityShareText(String title, String website, String appLine) =>
+    [title.trim(), website.trim(), appLine]
+        .where((line) => line.isNotEmpty)
+        .join('\n');
 
 class ActivityDetailsScreen extends StatelessWidget {
   final Map<String, dynamic> activity;
@@ -23,15 +22,17 @@ class ActivityDetailsScreen extends StatelessWidget {
   const ActivityDetailsScreen({super.key, required this.activity});
 
   Future<void> _launchWebsite(String website) async {
-    final Uri url = Uri.parse(website);
-
-    if (await canLaunchUrl(url)) {
-      await launchUrl(url, mode: LaunchMode.externalApplication);
-    }
+    var text = website.trim();
+    // Links saved without a scheme ("example.org") can't be launched.
+    if (!text.contains('://')) text = 'https://$text';
+    final url = Uri.tryParse(text);
+    if (url == null) return;
+    // Don't gate on canLaunchUrl: it reports false on Android 11+ when the
+    // browser isn't visible to the app, even though launching works.
+    await launchUrl(url, mode: LaunchMode.externalApplication);
   }
 
-  Future<void> _share(
-      BuildContext context, String title, String website) async {
+  Future<void> _share(BuildContext context, String title, String website) async {
     final box = context.findRenderObject() as RenderBox?;
     final text = opportunityShareText(
         title, website, context.l10n.shareFoundOn(kPlayStoreUrl));
@@ -57,8 +58,7 @@ class ActivityDetailsScreen extends StatelessWidget {
         (activity["ageRequirements"] ?? activity["age"] ?? "").toString();
     final age = rawAge.trim().isEmpty ? context.l10n.notSpecified : rawAge;
     final rawCost = (activity["cost"] ?? "").toString();
-    final cost =
-        rawCost.trim().isEmpty ? context.l10n.costNotSpecified : rawCost;
+    final cost = rawCost.trim().isEmpty ? context.l10n.costNotSpecified : rawCost;
     final imageUrl = activity["imageUrl"] as String?;
 
     return Scaffold(

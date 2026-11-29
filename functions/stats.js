@@ -1,6 +1,6 @@
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const logger = require("firebase-functions/logger");
-const admin = require("firebase-admin");
+const {getFirestore, FieldValue} = require("firebase-admin/firestore");
 const {tbilisiDay, groupEvents, expiredDays} = require("./stats-logic");
 
 const KEEP_DAYS = 60;
@@ -16,8 +16,7 @@ exports.aggregateOpportunityStats = onSchedule({
   timeZone: "Asia/Tbilisi",
   timeoutSeconds: 540,
 }, async () => {
-  const db = admin.firestore();
-  const {FieldValue} = admin.firestore;
+  const db = getFirestore();
   const today = tbilisiDay(new Date());
   const touched = new Set();
   let events = 0;

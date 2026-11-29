@@ -36,11 +36,17 @@ service cloud.firestore {
 
       allow create: if signedIn()
         && request.auth.uid == userId
-        && request.resource.data.role == "user";
+        && request.resource.data.role == "user"
+        && (request.auth.token.firebase.sign_in_provider != "password"
+          || request.auth.token.get('email_verified', false) == true
+          || request.resource.data.get('requiresEmailVerification', false) == true);
 
       allow update: if signedIn()
         && request.auth.uid == userId
-        && request.resource.data.role == resource.data.role;
+        && request.resource.data.role == resource.data.role
+        && (resource.data.get('requiresEmailVerification', false) != true
+          || request.resource.data.get('requiresEmailVerification', false) == true
+          || request.auth.token.get('email_verified', false) == true);
 
       allow delete: if false;
     }
@@ -168,10 +174,11 @@ service cloud.firestore {
         );
 
       match /comments/{commentId} {
-        allow read: if true;
+        allow read: if exists(/databases/$(database)/documents/posts/$(postId));
 
         allow create: if signedIn()
-          && request.resource.data.userId == request.auth.uid;
+          && request.resource.data.userId == request.auth.uid
+          && getAfter(/databases/$(database)/documents/posts/$(postId)).data.userId is string;
 
         // Authors can edit only the text and edit metadata.
         allow update: if signedIn()

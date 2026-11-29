@@ -2,11 +2,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { sourceNotification, stableNotificationId, isAlreadyExists, messageFor,
-  appLink, deviceCandidate, invalidRegistration, leaseState } = require('../notification-logic');
+  appLink, deviceCandidate, invalidRegistration, leaseState } = require('../notification-functions/notification-logic');
 
 test('post notification avoids copying full post contents into lock-screen alert', () => {
   const output = sourceNotification('post', 'p1', { userId: 'u1', username: '  Ana  K. ', text: 'private-looking content' });
-  assert.deepEqual(output, { type: 'post', targetId: 'p1', actorId: 'u1',
+  assert.deepEqual(output, { type: 'post', targetId: 'p1', actorId: 'u1', actorName: 'Ana K.',
     title: 'New community post', body: 'Ana K. shared a new post.', eventDate: '' });
 });
 

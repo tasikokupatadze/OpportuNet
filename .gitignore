@@ -28,3 +28,7 @@ android/app/google-services.json
 
 # Node dependencies (installed by npm ci, never committed)
 node_modules/
+
+# Firebase CLI debug logs (written per machine, contain account info)
+firebase-debug.log
+firebase-debug.*.log

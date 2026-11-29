@@ -1,6 +1,7 @@
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const logger = require("firebase-functions/logger");
-const admin = require("firebase-admin");
+const {getFirestore, FieldValue, Timestamp} =
+    require("firebase-admin/firestore");
 const axios = require("axios");
 const {parseFeed, normalizeUrl, pendingId} = require("./collect-logic");
 const {draftMessages, parseDraft} = require("./opportunity-prompt");
@@ -50,8 +51,7 @@ async function publishedUrls(db) {
  * @return {Promise<object>} Counts for the log.
  */
 async function collect(key) {
-  const db = admin.firestore();
-  const {FieldValue, Timestamp} = admin.firestore;
+  const db = getFirestore();
   const today = tbilisiDay(new Date());
   const published = await publishedUrls(db);
   const sources = await db.collection("opportunitySources")

@@ -1,7 +1,8 @@
 const {setGlobalOptions} = require("firebase-functions/v2");
 const {onRequest} = require("firebase-functions/v2/https");
 const logger = require("firebase-functions/logger");
-const admin = require("firebase-admin");
+const {initializeApp} = require("firebase-admin/app");
+const {getAuth} = require("firebase-admin/auth");
 const cors = require("cors")({origin: true});
 const {defineSecret} = require("firebase-functions/params");
 
@@ -11,13 +12,8 @@ const {askClaude} = require("./claude");
 
 const ANTHROPIC_API_KEY = defineSecret("ANTHROPIC_API_KEY");
 
-admin.initializeApp();
+initializeApp();
 setGlobalOptions({maxInstances: 10});
-
-// shortcut: requests without a token are still allowed so the Play Store
-// version from before this change keeps working. Flip to true once most
-// users have updated (check the "callAI without token" log line).
-const REQUIRE_AUTH = false;
 
 const MAX_MESSAGES = 30;
 const MAX_TOTAL_CHARS = 80000;
@@ -31,7 +27,7 @@ const MAX_TOTAL_CHARS = 80000;
 async function callerUid(req) {
   const header = req.get("Authorization") || "";
   if (!header.startsWith("Bearer ")) return null;
-  const decoded = await admin.auth().verifyIdToken(header.slice(7));
+  const decoded = await getAuth().verifyIdToken(header.slice(7));
   return decoded.uid;
 }
 
@@ -72,18 +68,10 @@ exports.callAI = onRequest(
       } catch (err) {
         logger.warn("callAI token rejected",
             {code: err.code, msg: err.message});
-        // Until REQUIRE_AUTH is on, a bad token is treated like no token
-        // (which is already allowed) instead of failing the chat.
-        if (REQUIRE_AUTH) {
-          return res.status(401).json({error: "Invalid sign-in token"});
-        }
-        uid = null;
+        return res.status(401).json({error: "Invalid sign-in token"});
       }
       if (!uid) {
-        if (REQUIRE_AUTH) {
-          return res.status(401).json({error: "Sign in required"});
-        }
-        logger.warn("callAI without token");
+        return res.status(401).json({error: "Sign in required"});
       }
 
       // "Fill with AI": the app sends only the post; the prompt lives here

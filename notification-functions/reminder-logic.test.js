@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { tbilisiDay, daysBetween, reminderDaysFor, titleOf, reminderMessage } =
+const { deliverReminder, tbilisiDay, daysBetween, reminderDaysFor, titleOf, reminderMessage } =
   require('./reminder-logic');
 
 // 2026-11-24 10:00 in Tbilisi (UTC+4).
@@ -32,4 +32,32 @@ test('builds a reminder the app can open', () => {
   assert.strictEqual(msg.notification.body, 'იხურება ხვალ. არ დააგვიანოთ!');
   assert.strictEqual(reminderMessage('olympiads', 'x', '', 7, 'en').notification.body,
     'Closes in 7 days.');
+});
+
+test('scheduled retry sends only failed reminder devices', async () => {
+  const tokens = ['ok', 'temporary', 'invalid'];
+  const removed = [];
+  const first = await deliverReminder(tokens, null, async () => ({ responses: [
+    { success: true },
+    { success: false, error: { code: 'messaging/server-unavailable' } },
+    { success: false, error: { code: 'messaging/registration-token-not-registered' } },
+  ] }), async token => removed.push(token));
+  assert.strictEqual(first.delivered, 1);
+  assert.deepStrictEqual(removed, ['invalid']);
+  const second = await deliverReminder(tokens, first.retry, async group => {
+    assert.deepStrictEqual(group, ['temporary']);
+    return { responses: [{ success: true }] };
+  }, assert.fail);
+  assert.deepStrictEqual(second, { delivered: 1, retry: [] });
+});
+
+test('a failed multicast remains eligible for retry', async () => {
+  const tokens = ['one', 'two'];
+  const first = await deliverReminder(tokens, null, async () => { throw Error('offline'); }, assert.fail);
+  assert.strictEqual(first.delivered, 0);
+  const second = await deliverReminder(tokens, first.retry, async group => {
+    assert.deepStrictEqual(group, tokens);
+    return { responses: group.map(() => ({ success: true })) };
+  }, assert.fail);
+  assert.deepStrictEqual(second, { delivered: 2, retry: [] });
 });

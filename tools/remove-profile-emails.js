@@ -8,10 +8,13 @@
 //   node tools\remove-profile-emails.js --apply   (removes the field)
 //
 // Lives outside functions/ so it is never deployed or linted.
-const admin = require("../functions/node_modules/firebase-admin");
+const {createRequire} = require("node:module");
+const backendRequire = createRequire(require.resolve("../functions/package.json"));
+const {initializeApp} = backendRequire("firebase-admin/app");
+const {getFirestore, FieldValue} = backendRequire("firebase-admin/firestore");
 
-admin.initializeApp({projectId: "opportunet-bd7b8"});
-const db = admin.firestore();
+initializeApp({projectId: "opportunet-bd7b8"});
+const db = getFirestore();
 
 (async () => {
   const apply = process.argv.includes("--apply");
@@ -29,7 +32,7 @@ const db = admin.firestore();
   for (let i = 0; i < withEmail.length; i += 400) {
     const batch = db.batch();
     for (const doc of withEmail.slice(i, i + 400)) {
-      batch.update(doc.ref, {email: admin.firestore.FieldValue.delete()});
+      batch.update(doc.ref, {email: FieldValue.delete()});
     }
     await batch.commit();
   }

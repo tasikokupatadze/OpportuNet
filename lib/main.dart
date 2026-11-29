@@ -62,6 +62,12 @@ List<Map<String, String>> users = [];
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
+
+  // The app uses material_ui widgets; plugins can still use Flutter SDK widgets.
+  static const localizationDelegates = <LocalizationsDelegate<dynamic>>[
+    ...GlobalMaterialLocalizations.delegates,
+    ...AppLocalizations.localizationsDelegates,
+  ];
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -75,7 +81,7 @@ class MyApp extends StatelessWidget {
           darkTheme: appTheme(Brightness.dark),
           themeMode: themeNotifier.value,
           locale: localeNotifier.value,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: localizationDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const AuthGate(),
           builder: (context, child) {
@@ -762,33 +768,50 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
-        bottomNavigationBar: NavigationBar(
+        bottomNavigationBar: HomeNavigationBar(
           selectedIndex: _selectedIndex,
           onDestinationSelected: _onItemTapped,
-          destinations: [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined, color: brandBlueDark),
-              selectedIcon: Icon(Icons.home_rounded, color: brandBlueDark),
-              label: context.l10n.navHome,
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.forum_outlined, color: brandBlueDark),
-              selectedIcon: Icon(Icons.forum_rounded, color: brandBlueDark),
-              label: context.l10n.navCommunity,
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.auto_awesome_outlined, color: brandBlueDark),
-              selectedIcon: Icon(Icons.auto_awesome, color: brandBlueDark),
-              label: context.l10n.navAskAi,
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.person_outline_rounded, color: brandBlueDark),
-              selectedIcon: Icon(Icons.person_rounded, color: brandBlueDark),
-              label: context.l10n.navProfile,
-            ),
-          ],
         ),
       ),
     );
   }
+}
+
+class HomeNavigationBar extends StatelessWidget {
+  const HomeNavigationBar({
+    super.key,
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+
+  @override
+  Widget build(BuildContext context) => NavigationBar(
+      selectedIndex: selectedIndex,
+      onDestinationSelected: onDestinationSelected,
+      destinations: [
+        NavigationDestination(
+          icon: Icon(Icons.home_outlined, color: brandBlueDark),
+          selectedIcon: Icon(Icons.home_rounded, color: brandBlueDark),
+          label: context.l10n.navHome,
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.forum_outlined, color: brandBlueDark),
+          selectedIcon: Icon(Icons.forum_rounded, color: brandBlueDark),
+          label: context.l10n.navCommunity,
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.auto_awesome_outlined, color: brandBlueDark),
+          selectedIcon: Icon(Icons.auto_awesome, color: brandBlueDark),
+          label: context.l10n.navAskAi,
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.person_outline_rounded, color: brandBlueDark),
+          selectedIcon: Icon(Icons.person_rounded, color: brandBlueDark),
+          label: context.l10n.navProfile,
+        ),
+      ],
+    );
 }

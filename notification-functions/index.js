@@ -3,7 +3,7 @@ const { randomUUID } = require('node:crypto');
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue, FieldPath, Timestamp } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
-const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+const { onDocumentCreated, onDocumentDeleted } = require('firebase-functions/v2/firestore');
 const { defineString } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
 const { sourceNotification, stableNotificationId, isAlreadyExists, messageFor,
@@ -37,6 +37,31 @@ async function createNotification(type, snapshot) {
 exports.notifyNewPost = onDocumentCreated({
   document: 'posts/{postId}', region, retry: true,
 }, (event) => createNotification('post', event.data));
+
+// Deleting a Firestore document leaves its subcollections in place.
+exports.deletePostComments = onDocumentDeleted({
+  document: 'posts/{postId}', region, retry: true, timeoutSeconds: 540,
+}, async (event) => {
+  const post = event.data.ref;
+  let cursor;
+  for (;;) {
+    const page = await db.runTransaction(async (transaction) => {
+      const parent = await transaction.get(post);
+      let query = post.collection('comments').orderBy(FieldPath.documentId()).limit(200);
+      if (cursor) query = query.startAfter(cursor);
+      const comments = await transaction.get(query);
+      for (const comment of comments.docs) {
+        // A delayed delete event must preserve comments on a recreated post.
+        if (!parent.exists || comment.createTime < parent.createTime) {
+          transaction.delete(comment.ref);
+        }
+      }
+      return comments;
+    });
+    if (page.size < 200) return;
+    cursor = page.docs[page.size - 1];
+  }
+});
 
 exports.notifyNewCalendarEvent = onDocumentCreated({
   document: 'calendarEvents/{eventId}', region, retry: true,
@@ -151,9 +176,9 @@ exports.deliverNotificationPush = onDocumentCreated({
 // the deadline of each opportunity they saved in the app. Push-only: these are
 // personal, while the notifications collection is readable by every user.
 const { onSchedule } = require('firebase-functions/v2/scheduler');
-const { SECTIONS, reminderDaysFor, titleOf, reminderMessage } = require('./reminder-logic');
+const { SECTIONS, reminderDaysFor, titleOf, reminderMessage, deliverReminder } = require('./reminder-logic');
 
-async function sendReminder(uid, item, lang) {
+async function sendReminder(uid, item, lang, pending) {
   const devices = await db.collection('users').doc(uid)
     .collection('notificationDevices').get();
   const byToken = new Map();
@@ -161,23 +186,18 @@ async function sendReminder(uid, item, lang) {
     const token = device.get('token');
     if (typeof token === 'string' && token.trim()) byToken.set(token, device.ref);
   }
-  // No devices means alerts are off for this user.
-  if (!byToken.size) return 0;
-  const tokens = [...byToken.keys()];
-  const result = await getMessaging().sendEachForMulticast({
-    ...reminderMessage(item.section, item.id, item.title, item.days, lang), tokens,
-  });
-  await Promise.all(result.responses.map((response, i) =>
-    !response.success && invalidRegistration(response.error?.code)
-      ? removeInvalidDevice(byToken.get(tokens[i]), tokens[i]) : null));
-  return result.successCount;
+  return deliverReminder([...byToken.keys()], pending,
+    tokens => getMessaging().sendEachForMulticast({
+      ...reminderMessage(item.section, item.id, item.title, item.days, lang), tokens,
+    }),
+    token => removeInvalidDevice(byToken.get(token), token));
 }
 
 exports.sendDeadlineReminders = onSchedule({
   schedule: 'every day 10:00', timeZone: 'Asia/Tbilisi', region,
   timeoutSeconds: 540, memory: '256MiB', retryCount: 1,
-}, async () => {
-  const now = new Date();
+}, async (event) => {
+  const now = new Date(event.scheduleTime);
   // Opportunities whose deadline is exactly 7 or 1 days away, by "section/id".
   const due = new Map();
   for (const section of SECTIONS) {
@@ -196,6 +216,7 @@ exports.sendDeadlineReminders = onSchedule({
   // saves. Beyond that, add a collection-group index on `key` and query it.
   let reminders = 0;
   let pushes = 0;
+  let incomplete = 0;
   let cursor = null;
   for (;;) {
     let query = db.collectionGroup('savedOpportunities')
@@ -207,11 +228,21 @@ exports.sendDeadlineReminders = onSchedule({
       const userRef = saved.ref.parent.parent;
       if (!item || !userRef || userRef.parent.id !== 'users') continue;
       if (saved.get('lastReminderDays') === item.days) continue;
-      pushes += await sendReminder(userRef.id, item, saved.get('lang'));
-      reminders++;
+      const previous = saved.get('reminderRetry');
+      const pending = previous?.days === item.days ? previous.tokens : null;
+      const { delivered, retry } = await sendReminder(userRef.id, item, saved.get('lang'), pending);
+      pushes += delivered;
       try {
-        // Recorded after sending so a retried run skips it.
-        await saved.ref.update({ lastReminderDays: item.days });
+        // Do not overwrite a bookmark the user removed and saved again mid-send.
+        if (retry.length) {
+          await saved.ref.update({ reminderRetry: { days: item.days, tokens: retry } },
+            { lastUpdateTime: saved.updateTime });
+          incomplete++;
+        } else {
+          await saved.ref.update({ lastReminderDays: item.days, reminderRetry: FieldValue.delete() },
+            { lastUpdateTime: saved.updateTime });
+          reminders++;
+        }
       } catch (error) {
         // The user unsaved it meanwhile; nothing to record.
         if (error?.code !== 5 && error?.code !== 'not-found') throw error;
@@ -220,5 +251,6 @@ exports.sendDeadlineReminders = onSchedule({
     if (page.size < 500) break;
     cursor = page.docs[page.docs.length - 1];
   }
-  logger.info('Deadline reminders sent.', { due: due.size, reminders, pushes });
+  logger.info('Deadline reminder delivery finished.', { due: due.size, reminders, pushes, incomplete });
+  if (incomplete) throw new Error('Some deadline reminders need a retry.');
 });

@@ -1,16 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'notification_service.dart';
 import 'login.dart';
 import 'main.dart';
 import 'app_ui.dart';
 
-class AuthGate extends StatelessWidget {
+class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  late final _users = FirebaseAuth.instance.userChanges();
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(
-      stream: FirebaseAuth.instance.authStateChanges(),
+      stream: _users,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
@@ -26,10 +35,84 @@ class AuthGate extends StatelessWidget {
             ),
           );
         }
-        if (snapshot.hasData) {
-          return const HomeScreen();
+        final user = snapshot.data;
+        if (user == null) return const LoginScreen();
+        if (user.emailVerified) return HomeScreen(key: ValueKey(user.uid));
+        return _CheckProfile(key: ValueKey(user.uid), user: user);
+      },
+    );
+  }
+}
+
+class _CheckProfile extends StatefulWidget {
+  const _CheckProfile({required super.key, required this.user});
+  final User user;
+
+  @override
+  State<_CheckProfile> createState() => _CheckProfileState();
+}
+
+class _CheckProfileState extends State<_CheckProfile> {
+  late Future<bool> _allowed = _check();
+
+  Future<bool> _check({bool refresh = false}) async {
+    final user = widget.user;
+    if (refresh) await user.reload();
+    final current = FirebaseAuth.instance.currentUser;
+    if (current == null || current.uid != user.uid) return false;
+    if (current.emailVerified) return true;
+    final profile = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .get();
+    // Existing profiles without the flag predate mandatory verification.
+    return profile.exists &&
+        profile.data()?['requiresEmailVerification'] != true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<bool>(
+      future: _allowed,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+              body: Center(child: CircularProgressIndicator()));
         }
-        return const LoginScreen();
+        if (snapshot.data == true) {
+          return HomeScreen(key: ValueKey(widget.user.uid));
+        }
+        return Scaffold(
+          body: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(snapshot.hasError
+                    ? context.l10n.profileLoadFailed
+                    : context.l10n.verifyEmailFirst),
+                TextButton(
+                  onPressed: () =>
+                      setState(() => _allowed = _check(refresh: true)),
+                  child: Text(context.l10n.tryAgain),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    try {
+                      await NotificationService.instance.signOut();
+                    } catch (_) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(context.l10n.logoutFailed)),
+                        );
+                      }
+                    }
+                  },
+                  child: Text(context.l10n.logOut),
+                ),
+              ],
+            ),
+          ),
+        );
       },
     );
   }
