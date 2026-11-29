@@ -124,6 +124,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catExchange => 'Exchange';
 
   @override
+  String get catCamps => 'Camps';
+
+  @override
+  String get catScholarships => 'Scholarships & Grants';
+
+  @override
   String get sortNewest => 'Newest';
 
   @override

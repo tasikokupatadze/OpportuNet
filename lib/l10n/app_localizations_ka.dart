@@ -125,6 +125,12 @@ class AppLocalizationsKa extends AppLocalizations {
   String get catExchange => 'გაცვლითი პროგრამები';
 
   @override
+  String get catCamps => 'ბანაკები';
+
+  @override
+  String get catScholarships => 'სტიპენდიები და გრანტები';
+
+  @override
   String get sortNewest => 'უახლესი';
 
   @override

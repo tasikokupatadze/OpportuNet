@@ -321,6 +321,18 @@ abstract class AppLocalizations {
   /// **'Exchange'**
   String get catExchange;
 
+  /// No description provided for @catCamps.
+  ///
+  /// In en, this message translates to:
+  /// **'Camps'**
+  String get catCamps;
+
+  /// No description provided for @catScholarships.
+  ///
+  /// In en, this message translates to:
+  /// **'Scholarships & Grants'**
+  String get catScholarships;
+
   /// No description provided for @sortNewest.
   ///
   /// In en, this message translates to:

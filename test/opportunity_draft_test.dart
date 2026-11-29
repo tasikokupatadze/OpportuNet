@@ -29,6 +29,12 @@ void main() {
     expect(draft.subjects, isEmpty);
   });
 
+  test('accepts the camps and scholarships sections', () {
+    expect(parseOpportunityDraft('{"category": "Camps"}')!.category, 'camps');
+    expect(parseOpportunityDraft('{"category": "scholarships"}')!.category,
+        'scholarships');
+  });
+
   test('returns null when there is no JSON object', () {
     expect(parseOpportunityDraft('Sorry, I cannot help with that.'), isNull);
     expect(parseOpportunityDraft('{not json}'), isNull);

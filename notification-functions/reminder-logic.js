@@ -6,7 +6,9 @@ const { compactText, invalidRegistration } = require('./notification-logic');
 // (users/{uid}/savedOpportunities). Pure helpers; index.js does the I/O.
 
 const REMINDER_DAYS = [7, 1];
-const SECTIONS = ['olympiads', 'volunteering', 'exchange'];
+const SECTIONS = [
+  'olympiads', 'volunteering', 'exchange', 'camps', 'scholarships',
+];
 const TIME_ZONE = 'Asia/Tbilisi';
 
 const dayFormat = new Intl.DateTimeFormat('en-CA', {
