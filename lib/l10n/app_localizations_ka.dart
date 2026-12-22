@@ -70,6 +70,39 @@ class AppLocalizationsKa extends AppLocalizations {
   String get logOut => 'გასვლა';
 
   @override
+  String get deleteAccount => 'ანგარიშის წაშლა';
+
+  @override
+  String get deleteAccountBody =>
+      'სამუდამოდ წაიშლება თქვენი პროფილი, ფოტო, პოსტები, კომენტარები, მოწონებები, შენახული შესაძლებლობები და AI-სთან მიმოწერა. ასევე წაიშლება სხვა მოსწავლეების კომენტარები თქვენს პოსტებზე.';
+
+  @override
+  String get deleteAccountPassword => 'დასადასტურებლად შეიყვანეთ პაროლი.';
+
+  @override
+  String get deleteAccountGoogle => 'დადასტურება Google-ის ანგარიშით მოხდება.';
+
+  @override
+  String get deleteAccountOtherGoogle =>
+      'ეს სხვა Google-ის ანგარიშია. აირჩიეთ ის, რომლითაც OpportuNet-ს იყენებთ.';
+
+  @override
+  String get deleteAccountConfirmTitle => 'წავშალოთ ანგარიში?';
+
+  @override
+  String get deleteAccountConfirmBody => 'ამ მოქმედებას ვერ გააუქმებთ.';
+
+  @override
+  String get deleteAccountButton => 'სამუდამოდ წაშლა';
+
+  @override
+  String get accountDeleted => 'თქვენი ანგარიში წაიშალა.';
+
+  @override
+  String get deleteAccountFailed =>
+      'ანგარიში ჯერ ბოლომდე არ წაშლილა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან.';
+
+  @override
   String get leaveAccount => 'ანგარიშიდან გასვლა';
 
   @override

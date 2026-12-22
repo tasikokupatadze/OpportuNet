@@ -69,6 +69,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logOut => 'Log out';
 
   @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountBody =>
+      'This permanently deletes your profile, photo, posts, comments, likes, saved opportunities and AI chats. Replies other students left on your posts are deleted too.';
+
+  @override
+  String get deleteAccountPassword =>
+      'Enter your password to confirm it\'s you.';
+
+  @override
+  String get deleteAccountGoogle => 'You\'ll confirm with your Google account.';
+
+  @override
+  String get deleteAccountOtherGoogle =>
+      'That\'s a different Google account. Choose the one you use for OpportuNet.';
+
+  @override
+  String get deleteAccountConfirmTitle => 'Delete your account?';
+
+  @override
+  String get deleteAccountConfirmBody => 'This can\'t be undone.';
+
+  @override
+  String get deleteAccountButton => 'Delete forever';
+
+  @override
+  String get accountDeleted => 'Your account was deleted.';
+
+  @override
+  String get deleteAccountFailed =>
+      'Your account isn\'t fully deleted yet. Check your connection and try again.';
+
+  @override
   String get leaveAccount => 'Leave account';
 
   @override

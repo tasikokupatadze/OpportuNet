@@ -25,6 +25,7 @@ import 'home_feed.dart';
 import 'community_feed.dart';
 import 'ai_chat.dart';
 import 'calendar.dart';
+import 'delete_account.dart';
 
 ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.light);
 // null = follow the device language.
@@ -699,6 +700,27 @@ class _HomeScreenState extends State<HomeScreen> {
                     style: TextStyle(color: colors.error),
                   ),
                   onTap: _logOut,
+                ),
+                Divider(height: 1, color: colors.outlineVariant),
+                ListTile(
+                  leading:
+                      Icon(Icons.delete_forever_outlined, color: colors.error),
+                  title: Text(
+                    context.l10n.deleteAccount,
+                    style: TextStyle(color: colors.error),
+                  ),
+                  onTap: () {
+                    final user = FirebaseAuth.instance.currentUser;
+                    if (user == null) return;
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => DeleteAccountScreen(
+                          needsPassword: confirmsWithPassword(user),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

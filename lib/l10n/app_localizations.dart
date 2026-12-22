@@ -213,6 +213,66 @@ abstract class AppLocalizations {
   /// **'Log out'**
   String get logOut;
 
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes your profile, photo, posts, comments, likes, saved opportunities and AI chats. Replies other students left on your posts are deleted too.'**
+  String get deleteAccountBody;
+
+  /// No description provided for @deleteAccountPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password to confirm it\'s you.'**
+  String get deleteAccountPassword;
+
+  /// No description provided for @deleteAccountGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll confirm with your Google account.'**
+  String get deleteAccountGoogle;
+
+  /// No description provided for @deleteAccountOtherGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s a different Google account. Choose the one you use for OpportuNet.'**
+  String get deleteAccountOtherGoogle;
+
+  /// No description provided for @deleteAccountConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get deleteAccountConfirmTitle;
+
+  /// No description provided for @deleteAccountConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This can\'t be undone.'**
+  String get deleteAccountConfirmBody;
+
+  /// No description provided for @deleteAccountButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete forever'**
+  String get deleteAccountButton;
+
+  /// No description provided for @accountDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account was deleted.'**
+  String get accountDeleted;
+
+  /// No description provided for @deleteAccountFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account isn\'t fully deleted yet. Check your connection and try again.'**
+  String get deleteAccountFailed;
+
   /// No description provided for @leaveAccount.
   ///
   /// In en, this message translates to:
