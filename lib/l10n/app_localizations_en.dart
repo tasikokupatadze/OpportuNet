@@ -320,6 +320,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t get an answer. Check your connection and ask again.';
 
   @override
+  String get aiDailyLimit =>
+      'You\'ve used all of today\'s AI questions. Please come back tomorrow.';
+
+  @override
   String get starterSummer =>
       'Which summer programs should I apply to this year?';
 

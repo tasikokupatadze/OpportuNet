@@ -47,6 +47,30 @@ class _CommunityFeedState extends State<CommunityFeed> {
   String _query = "";
   final _searchCtrl = TextEditingController();
   late Stream<QuerySnapshot> _postsStream = _connectPosts();
+  bool _isOrganizer = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRole();
+  }
+
+  /// Read once: asking inside the list would cost one database read for every
+  /// visible post each time the list rebuilds, such as on every search letter.
+  Future<void> _loadRole() async {
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(FirebaseAuth.instance.currentUser?.uid)
+          .get();
+      if (mounted) {
+        setState(() => _isOrganizer = doc.data()?['role'] == 'organizer');
+      }
+    } catch (_) {
+      // Role-specific actions stay hidden when the role cannot be loaded.
+    }
+  }
+
   Stream<QuerySnapshot> _connectPosts() => FirebaseFirestore.instance
       .collection('posts')
       .orderBy('timestamp', descending: true)
@@ -162,23 +186,9 @@ class _CommunityFeedState extends State<CommunityFeed> {
                       padding: EdgeInsets.fromLTRB(14, 6, 14, 100),
                       sliver: SliverList.builder(
                         itemCount: posts.length,
-                        itemBuilder: (context, i) =>
-                            FutureBuilder<DocumentSnapshot>(
-                          future: FirebaseFirestore.instance
-                              .collection('users')
-                              .doc(FirebaseAuth.instance.currentUser?.uid)
-                              .get(),
-                          builder: (context, roleSnapshot) {
-                            final roleData = roleSnapshot.data?.data()
-                                as Map<String, dynamic>?;
-                            final isOrganizer =
-                                roleData?['role'] == 'organizer';
-
-                            return PostCard(
-                              post: posts[i],
-                              isOrganizer: isOrganizer,
-                            );
-                          },
+                        itemBuilder: (context, i) => PostCard(
+                          post: posts[i],
+                          isOrganizer: _isOrganizer,
                         ),
                       ),
                     ),

@@ -321,6 +321,10 @@ class AppLocalizationsKa extends AppLocalizations {
       'პასუხი ვერ მივიღეთ. შეამოწმეთ ინტერნეტი და იკითხეთ თავიდან.';
 
   @override
+  String get aiDailyLimit =>
+      'დღევანდელი შეკითხვების ლიმიტი ამოიწურა. სცადეთ ხვალ.';
+
+  @override
   String get starterSummer =>
       'რომელ საზაფხულო პროგრამებზე ღირს წელს განაცხადის შეტანა?';
 

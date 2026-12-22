@@ -26,6 +26,9 @@ const _earlierChatId = '';
 String _chatIdOf(_Msg doc) =>
     (doc.data()['chatId'] as String?) ?? _earlierChatId;
 
+/// Stored when callAI answers 429: the student used up today's questions.
+const _limitReply = 'API Error 429';
+
 bool _isErrorReply(String reply) =>
     reply.startsWith('Error') || reply.startsWith('API Error');
 
@@ -639,7 +642,9 @@ class _MessagePair extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
             child: Text(
-              context.l10n.noAnswer,
+              aiResponse == _limitReply
+                  ? context.l10n.aiDailyLimit
+                  : context.l10n.noAnswer,
               style: TextStyle(color: colors.error),
             ),
           )

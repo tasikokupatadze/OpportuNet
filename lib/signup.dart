@@ -8,6 +8,11 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+/// Characters the email field accepts. A character missing here is dropped as
+/// the user types, which would register a different address: without "+",
+/// "nino+school@gmail.com" becomes "ninoschool@gmail.com".
+final kEmailCharacters = RegExp(r"[a-zA-Z0-9@.!#$%&'*+/=?^_`{|}~-]");
+
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
 
@@ -175,9 +180,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     controller: signupemailctrl,
                     keyboardType: TextInputType.emailAddress,
                     inputFormatters: [
-                      FilteringTextInputFormatter.allow(
-                        RegExp(r'[a-zA-Z0-9@._-]'),
-                      ),
+                      FilteringTextInputFormatter.allow(kEmailCharacters),
                     ],
                     decoration: fieldDecoration(
                       label: context.l10n.email,

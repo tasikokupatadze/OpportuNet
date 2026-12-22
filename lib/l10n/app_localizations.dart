@@ -705,6 +705,12 @@ abstract class AppLocalizations {
   /// **'Couldn\'t get an answer. Check your connection and ask again.'**
   String get noAnswer;
 
+  /// No description provided for @aiDailyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve used all of today\'s AI questions. Please come back tomorrow.'**
+  String get aiDailyLimit;
+
   /// No description provided for @starterSummer.
   ///
   /// In en, this message translates to:

@@ -42,7 +42,10 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read: if signedIn();
+      // One profile at a time. Listing would let any account download every
+      // student's name, age and interests; the app never does it.
+      allow get: if signedIn();
+      allow list: if false;
 
       allow create: if signedIn()
         && request.auth.uid == userId
@@ -151,7 +154,7 @@ service cloud.firestore {
           && (after == before + 1 || after == before - 1);
       }
 
-      allow read: if true;
+      allow read: if signedIn();
 
       // Posts must start with no likes, saves or comments.
       allow create: if signedIn()
@@ -184,7 +187,8 @@ service cloud.firestore {
         );
 
       match /comments/{commentId} {
-        allow read: if exists(/databases/$(database)/documents/posts/$(postId));
+        allow read: if signedIn()
+          && exists(/databases/$(database)/documents/posts/$(postId));
 
         allow create: if signedIn()
           && request.resource.data.userId == request.auth.uid
