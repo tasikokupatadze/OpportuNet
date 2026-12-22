@@ -54,6 +54,29 @@ class _CheckProfile extends StatefulWidget {
 
 class _CheckProfileState extends State<_CheckProfile> {
   late Future<bool> _allowed = _check();
+  bool _sending = false;
+
+  /// Sends the confirmation email again. Without this a student who lost
+  /// the first one has no way back into their account.
+  Future<void> _resend() async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _sending = true);
+    String message;
+    try {
+      await widget.user.sendEmailVerification();
+      message = l10n.verificationSent;
+    } on FirebaseAuthException catch (error) {
+      message = error.code == 'too-many-requests'
+          ? l10n.tooManyAttempts
+          : l10n.checkInternet;
+    } catch (_) {
+      message = l10n.checkInternet;
+    }
+    if (!mounted) return;
+    setState(() => _sending = false);
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
 
   Future<bool> _check({bool refresh = false}) async {
     final user = widget.user;
@@ -95,6 +118,11 @@ class _CheckProfileState extends State<_CheckProfile> {
                       setState(() => _allowed = _check(refresh: true)),
                   child: Text(context.l10n.tryAgain),
                 ),
+                if (!snapshot.hasError)
+                  TextButton(
+                    onPressed: _sending ? null : _resend,
+                    child: Text(context.l10n.resendVerification),
+                  ),
                 TextButton(
                   onPressed: () async {
                     try {

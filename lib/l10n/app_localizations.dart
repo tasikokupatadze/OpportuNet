@@ -133,6 +133,18 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Try again'**
+/// No description provided for @resendVerification.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the email again'**
+  String get resendVerification;
+
+  /// No description provided for @verificationSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Email sent. Check your inbox, and your spam folder too.'**
+  String get verificationSent;
+
   String get tryAgain;
 
   /// No description provided for @cancel.

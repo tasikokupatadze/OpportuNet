@@ -5,6 +5,8 @@
   "navAskAi": "Ask AI",
   "navProfile": "Profile",
   "academicCalendar": "Academic calendar",
+  "resendVerification": "Send the email again",
+  "verificationSent": "Email sent. Check your inbox, and your spam folder too.",
   "tryAgain": "Try again",
   "cancel": "Cancel",
   "delete": "Delete",

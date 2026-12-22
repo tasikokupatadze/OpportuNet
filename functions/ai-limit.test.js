@@ -54,7 +54,8 @@ test("callAI answers 429 without a paid request once the limit is used",
       });
       process.env.ANTHROPIC_API_KEY = "test";
       const {callAI} = require("./index"); // Also starts the Firebase app.
-      t.mock.method(getAuth(), "verifyIdToken", async () => ({uid: "a"}));
+      t.mock.method(getAuth(), "verifyIdToken",
+          async () => ({uid: "a", email_verified: true}));
 
       const codes = [];
       for (let i = 0; i < USER_DAILY_LIMIT + 5; i++) {

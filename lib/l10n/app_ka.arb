@@ -5,6 +5,8 @@
   "navAskAi": "ჰკითხე AI-ს",
   "navProfile": "პროფილი",
   "academicCalendar": "აკადემიური კალენდარი",
+  "resendVerification": "წერილის ხელახლა გაგზავნა",
+  "verificationSent": "წერილი გაიგზავნა. შეამოწმეთ ინბოქსი და სპამის საქაღალდეც.",
   "tryAgain": "სცადეთ თავიდან",
   "cancel": "გაუქმება",
   "delete": "წაშლა",

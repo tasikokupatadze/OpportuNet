@@ -13,6 +13,7 @@ const {tbilisiDay} = require("./stats-logic");
 const {askClaude} = require("./claude");
 const {takeAiTurn} = require("./ai-limit");
 const {signedInRecently, deleteAccountData} = require("./delete-account");
+const {needsEmailVerification} = require("./verified-email");
 
 const ANTHROPIC_API_KEY = defineSecret("ANTHROPIC_API_KEY");
 
@@ -28,11 +29,10 @@ const MAX_TOTAL_CHARS = 80000;
  * @param {object} req The incoming request.
  * @return {Promise<string|null>} The verified uid or null.
  */
-async function callerUid(req) {
+async function callerToken(req) {
   const header = req.get("Authorization") || "";
   if (!header.startsWith("Bearer ")) return null;
-  const decoded = await getAuth().verifyIdToken(header.slice(7));
-  return decoded.uid;
+  return getAuth().verifyIdToken(header.slice(7));
 }
 
 /**
@@ -76,17 +76,18 @@ exports.callAI = onRequest(
         return res.status(405).json({error: "Use POST"});
       }
 
-      let uid;
+      let token;
       try {
-        uid = await callerUid(req);
+        token = await callerToken(req);
       } catch (err) {
         logger.warn("callAI token rejected",
             {code: err.code, msg: err.message});
         return res.status(401).json({error: "Invalid sign-in token"});
       }
-      if (!uid) {
+      if (!token) {
         return res.status(401).json({error: "Sign in required"});
       }
+      const uid = token.uid;
 
       // "Fill with AI": the app sends only the post; the prompt lives here
       // so the daily collector uses the same one.
@@ -104,6 +105,12 @@ exports.callAI = onRequest(
         if (!key) {
           logger.error("Missing Anthropic API key");
           return res.status(500).json({error: "AI is not configured"});
+        }
+        // Before the paid call and before the allowance, so an unconfirmed
+        // address can neither spend money nor use up a daily quota.
+        if (await needsEmailVerification(getFirestore(), token)) {
+          logger.warn("callAI blocked, email not verified", {uid});
+          return res.status(403).json({error: "Verify your email first"});
         }
         // Counted before the paid call, so failed and parallel requests count.
         const allowed = await takeAiTurn(

@@ -29,6 +29,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tryAgain => 'Try again';
 
   @override
+  String get resendVerification => 'Send the email again';
+
+  @override
+  String get verificationSent =>
+      'Email sent. Check your inbox, and your spam folder too.';
+
+  @override
   String get cancel => 'Cancel';
 
   @override
