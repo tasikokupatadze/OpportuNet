@@ -1,6 +1,6 @@
 'use strict';
 const { createHash } = require('node:crypto');
-const { compactText, invalidRegistration } = require('./notification-logic');
+const { compactText, invalidRegistration, undeliverable } = require('./notification-logic');
 
 // Deadline reminders for opportunities users saved in the app
 // (users/{uid}/savedOpportunities). Pure helpers; index.js does the I/O.
@@ -75,8 +75,9 @@ function reminderMessage(section, id, title, days, lang) {
   };
 }
 
-// Pending token hashes let a scheduled retry send only to devices that failed.
-async function deliverReminder(tokens, pending, send, removeInvalid) {
+// Pending token hashes let a retry send only to devices that failed. Used for
+// deadline reminders and for new-post and calendar pushes.
+async function deliverToTokens(tokens, pending, send, removeInvalid) {
   const retry = [];
   let delivered = 0;
   const wanted = Array.isArray(pending) ? new Set(pending) : null;
@@ -97,7 +98,7 @@ async function deliverReminder(tokens, pending, send, removeInvalid) {
         delivered++;
       } else if (invalidRegistration(response.error?.code)) {
         await removeInvalid(token);
-      } else {
+      } else if (!undeliverable(response.error?.code)) {
         retry.push(hash(token));
       }
     }
@@ -105,5 +106,5 @@ async function deliverReminder(tokens, pending, send, removeInvalid) {
   return { delivered, retry };
 }
 
-module.exports = { deliverReminder, REMINDER_DAYS, SECTIONS, tbilisiDay, daysBetween, deadlineOf,
+module.exports = { deliverToTokens, REMINDER_DAYS, SECTIONS, tbilisiDay, daysBetween, deadlineOf,
   titleOf, reminderDaysFor, reminderMessage };

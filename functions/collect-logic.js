@@ -15,6 +15,15 @@ function tagText(xml, tag) {
 }
 
 /**
+ * The character for a numeric entity, or a space when it isn't a valid one.
+ * @param {number} code A Unicode code point.
+ * @return {string} The character.
+ */
+function fromEntity(code) {
+  return code > 0 && code <= 0x10FFFF ? String.fromCodePoint(code) : " ";
+}
+
+/**
  * Plain text from HTML: tags removed, common entities decoded, spaces
  * collapsed.
  * @param {string} html Some HTML.
@@ -31,7 +40,8 @@ function htmlToText(html) {
       .replace(/&gt;/g, ">")
       .replace(/&quot;/g, "\"")
       .replace(/&#0*39;|&apos;/g, "'")
-      .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+      .replace(/&#(\d+);/g, (_, n) => fromEntity(Number(n)))
+      .replace(/&#x([\da-f]+);/gi, (_, n) => fromEntity(parseInt(n, 16)))
       .replace(/[ \t]+/g, " ")
       .replace(/\s*\n\s*/g, "\n")
       .trim();

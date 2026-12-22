@@ -7,7 +7,9 @@ const { onDocumentCreated, onDocumentDeleted } = require('firebase-functions/v2/
 const { defineString } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
 const { sourceNotification, stableNotificationId, isAlreadyExists, messageFor,
-  deviceCandidate, invalidRegistration, leaseState, groupByLang } = require('./notification-logic');
+  deviceCandidate, leaseState, groupByLang } = require('./notification-logic');
+const { SECTIONS, reminderDaysFor, titleOf, reminderMessage, deliverToTokens } =
+  require('./reminder-logic');
 
 initializeApp();
 const db = getFirestore();
@@ -98,12 +100,16 @@ exports.deliverNotificationPush = onDocumentCreated({
       leaseUntil: Timestamp.fromMillis(now + 10 * 60 * 1000),
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
-    return { cursor: typeof data.cursor === 'string' ? data.cursor : null };
+    return {
+      cursor: typeof data.cursor === 'string' ? data.cursor : null,
+      pending: Array.isArray(data.retryTokens) ? data.retryTokens : null,
+    };
   });
   if (!state) return;
 
   try {
     let cursor = state.cursor;
+    let pending = state.pending;
     let complete = false;
     while (Date.now() - now < 8 * 60 * 1000) {
       let query = db.collectionGroup('notificationDevices')
@@ -124,32 +130,30 @@ exports.deliverNotificationPush = onDocumentCreated({
         }
       }
       // One send per language: Georgian devices get the Georgian texts.
+      const failed = [];
       for (const [lang, candidates] of groupByLang([...unique.values()])) {
-        const result = await getMessaging().sendEachForMulticast({
-          ...messageFor(id, notification, APP_URL.value(), lang),
-          tokens: candidates.map((device) => device.token),
-        });
-        const cleanup = [];
-        let retryNeeded = false;
-        for (let i = 0; i < result.responses.length; i++) {
-          const response = result.responses[i];
-          if (response.success) continue;
-          const code = response.error?.code;
-          if (invalidRegistration(code)) {
-            for (const ref of candidates[i].refs) {
-              cleanup.push(removeInvalidDevice(ref, candidates[i].token));
-            }
-          } else {
-            // Never log FCM tokens or the full error payload.
-            logger.warn('Push send failed; this page will be retried.', { code: code || 'unknown' });
-            retryNeeded = true;
-          }
-        }
-        await Promise.all(cleanup);
-        if (retryNeeded) throw new Error('Some push sends failed; retry this page.');
+        const byToken = new Map(candidates.map((device) => [device.token, device]));
+        const { retry } = await deliverToTokens([...byToken.keys()], pending,
+          (tokens) => getMessaging().sendEachForMulticast({
+            ...messageFor(id, notification, APP_URL.value(), lang), tokens,
+          }),
+          (token) => Promise.all(byToken.get(token).refs
+            .map((ref) => removeInvalidDevice(ref, token))));
+        failed.push(...retry);
       }
+      if (failed.length) {
+        // Remember who is left, so the retry skips devices that already got it.
+        await stateRef.set({ retryTokens: failed, updatedAt: FieldValue.serverTimestamp() },
+          { merge: true });
+        // Never log FCM tokens or the full error payload.
+        logger.warn('Some pushes failed; only those devices will be retried.',
+          { count: failed.length });
+        throw new Error('Some push sends failed; retry those devices.');
+      }
+      pending = null;
       cursor = page.docs[page.docs.length - 1].ref.path;
-      await stateRef.set({ cursor, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      await stateRef.set({ cursor, retryTokens: FieldValue.delete(),
+        updatedAt: FieldValue.serverTimestamp() }, { merge: true });
       if (page.size < 500) {
         complete = true;
         break;
@@ -176,7 +180,6 @@ exports.deliverNotificationPush = onDocumentCreated({
 // the deadline of each opportunity they saved in the app. Push-only: these are
 // personal, while the notifications collection is readable by every user.
 const { onSchedule } = require('firebase-functions/v2/scheduler');
-const { SECTIONS, reminderDaysFor, titleOf, reminderMessage, deliverReminder } = require('./reminder-logic');
 
 async function sendReminder(uid, item, lang, pending) {
   const devices = await db.collection('users').doc(uid)
@@ -186,7 +189,7 @@ async function sendReminder(uid, item, lang, pending) {
     const token = device.get('token');
     if (typeof token === 'string' && token.trim()) byToken.set(token, device.ref);
   }
-  return deliverReminder([...byToken.keys()], pending,
+  return deliverToTokens([...byToken.keys()], pending,
     tokens => getMessaging().sendEachForMulticast({
       ...reminderMessage(item.section, item.id, item.title, item.days, lang), tokens,
     }),
@@ -244,8 +247,9 @@ exports.sendDeadlineReminders = onSchedule({
           reminders++;
         }
       } catch (error) {
-        // The user unsaved it meanwhile; nothing to record.
-        if (error?.code !== 5 && error?.code !== 'not-found') throw error;
+        // The user unsaved it (5) or saved it again (9) meanwhile; nothing to
+        // record. Anything else must not be hidden.
+        if (![5, 9, 'not-found', 'failed-precondition'].includes(error?.code)) throw error;
       }
     }
     if (page.size < 500) break;

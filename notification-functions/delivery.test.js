@@ -1,0 +1,118 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const Module = require('node:module');
+const { FakeFirestore, DELETE } = require('./fake-firestore');
+
+/** Loads index.js against a fake database and a fake FCM. */
+function load(db, send) {
+  const stubs = {
+    'firebase-admin/app': { initializeApp() {} },
+    'firebase-admin/firestore': {
+      getFirestore: () => db,
+      FieldPath: { documentId: () => '__name__' },
+      FieldValue: { serverTimestamp: () => 'now', delete: () => DELETE },
+      Timestamp: { fromMillis: (ms) => ({ toMillis: () => ms }) },
+    },
+    'firebase-admin/messaging': { getMessaging: () => ({ sendEachForMulticast: send }) },
+    'firebase-functions/logger': { info() {}, warn() {}, error() {} },
+  };
+  const original = Module._load;
+  Module._load = function(name, ...rest) {
+    return stubs[name] || original.call(this, name, ...rest);
+  };
+  try {
+    delete require.cache[require.resolve('./index')];
+    return require('./index');
+  } finally {
+    Module._load = original;
+  }
+}
+
+const post = { type: 'post', targetId: 'p1', actorId: 'author', actorName: 'Nino',
+  title: 'New community post', body: 'Nino shared a new post.', eventDate: '' };
+const device = (token, lang = 'en') => ({ token, platform: 'android', lang });
+
+/** Fake FCM: counts deliveries per token; [failures] maps token -> error code. */
+function fcm(failures = {}) {
+  const received = {};
+  const send = async ({ tokens }) => ({ responses: tokens.map((token) => {
+    if (failures[token]) return { success: false, error: { code: failures[token] } };
+    received[token] = (received[token] || 0) + 1;
+    return { success: true };
+  }) });
+  return { send, received, failures };
+}
+
+/** Runs the trigger like Cloud Functions does with retry: true. */
+async function deliver(db, send, attempts) {
+  const { deliverNotificationPush } = load(db, send);
+  let failed = 0;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      await deliverNotificationPush.run({ params: { notificationId: 'post_p1' },
+        data: { data: () => post } });
+    } catch {
+      failed++;
+    }
+  }
+  return failed;
+}
+
+test('one malformed device token does not resend the push to everyone', async () => {
+  const db = new FakeFirestore({
+    'users/a/notificationDevices/1': device('good-a'),
+    'users/b/notificationDevices/2': device('malformed'),
+    'users/c/notificationDevices/3': device('good-c', 'ka'),
+  });
+  const { send, received } = fcm({ malformed: 'messaging/invalid-argument' });
+  const failed = await deliver(db, send, 5);
+  assert.deepStrictEqual(received, { 'good-a': 1, 'good-c': 1 });
+  assert.strictEqual(failed, 0);
+  // FCM uses the same code for a bad payload, so the device is not deleted.
+  assert.ok(db.data('users/b/notificationDevices/2'));
+});
+
+test('a temporary failure is retried only for the device that failed', async () => {
+  const db = new FakeFirestore({
+    'users/a/notificationDevices/1': device('good-a'),
+    'users/b/notificationDevices/2': device('busy'),
+    'users/c/notificationDevices/3': device('good-c', 'ka'),
+  });
+  const { send, received, failures } = fcm({ busy: 'messaging/server-unavailable' });
+  assert.strictEqual(await deliver(db, send, 2), 2);
+  delete failures.busy;
+  assert.strictEqual(await deliver(db, send, 2), 0);
+  assert.deepStrictEqual(received, { 'good-a': 1, 'good-c': 1, 'busy': 1 });
+});
+
+test('an uninstalled app is removed and the author is skipped', async () => {
+  const db = new FakeFirestore({
+    'users/author/notificationDevices/1': device('own'),
+    'users/b/notificationDevices/2': device('gone'),
+  });
+  const { send, received } = fcm({ gone: 'messaging/registration-token-not-registered' });
+  assert.strictEqual(await deliver(db, send, 1), 0);
+  assert.deepStrictEqual(received, {});
+  assert.strictEqual(db.data('users/b/notificationDevices/2'), undefined);
+});
+
+test('re-saving a bookmark mid-send does not stop other reminders', async () => {
+  const saved = { key: 'camps/x', lang: 'en' };
+  const db = new FakeFirestore({
+    'camps/x': { title: 'Camp', deadline: '2026-12-01' },
+    'users/a/savedOpportunities/camps_x': saved,
+    'users/a/notificationDevices/1': device('phone-a'),
+    'users/b/savedOpportunities/camps_x': saved,
+    'users/b/notificationDevices/2': device('phone-b'),
+  });
+  const { send, received } = fcm();
+  const { sendDeadlineReminders } = load(db, async (message) => {
+    // User a unsaves and saves again while their push is being sent.
+    if (message.tokens.includes('phone-a')) db.write('users/a/savedOpportunities/camps_x', saved);
+    return send(message);
+  });
+  await sendDeadlineReminders.run({ scheduleTime: '2026-11-24T06:00:00Z' });
+  assert.deepStrictEqual(received, { 'phone-a': 1, 'phone-b': 1 });
+  assert.strictEqual(db.data('users/b/savedOpportunities/camps_x').lastReminderDays, 7);
+});

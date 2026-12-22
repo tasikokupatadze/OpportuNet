@@ -3,12 +3,14 @@ const {onRequest} = require("firebase-functions/v2/https");
 const logger = require("firebase-functions/logger");
 const {initializeApp} = require("firebase-admin/app");
 const {getAuth} = require("firebase-admin/auth");
+const {getFirestore} = require("firebase-admin/firestore");
 const cors = require("cors")({origin: true});
 const {defineSecret} = require("firebase-functions/params");
 
 const {draftMessages} = require("./opportunity-prompt");
 const {tbilisiDay} = require("./stats-logic");
 const {askClaude} = require("./claude");
+const {takeAiTurn} = require("./ai-limit");
 
 const ANTHROPIC_API_KEY = defineSecret("ANTHROPIC_API_KEY");
 
@@ -90,6 +92,13 @@ exports.callAI = onRequest(
         if (!key) {
           logger.error("Missing Anthropic API key");
           return res.status(500).json({error: "AI is not configured"});
+        }
+        // Counted before the paid call, so failed and parallel requests count.
+        const allowed = await takeAiTurn(
+            getFirestore(), uid, tbilisiDay(new Date()));
+        if (!allowed) {
+          logger.warn("Daily AI limit reached", {uid});
+          return res.status(429).json({error: "Daily AI limit reached"});
         }
         const text = await askClaude(key, messages);
         // Same shape the Groq (OpenAI-style) API returned, so app versions

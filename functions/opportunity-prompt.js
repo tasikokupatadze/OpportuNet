@@ -57,6 +57,18 @@ ${clipped}
 }
 
 /**
+ * Whether [text] is a real calendar date. Date.parse alone accepts
+ * 2026-02-30 and moves it to 2 March.
+ * @param {string} text Maybe YYYY-MM-DD.
+ * @return {boolean} True for a date that exists.
+ */
+function isRealDate(text) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const time = Date.parse(text);
+  return !isNaN(time) && new Date(time).toISOString().startsWith(text);
+}
+
+/**
  * Reads the model's reply; anything that doesn't fit its field's format
  * comes back empty (mirrors parseOpportunityDraft in extracurriculars.dart).
  * @param {string} reply The model's reply text.
@@ -100,8 +112,7 @@ function parseDraft(reply) {
     cost: str("cost", 60),
     category: CATEGORIES.includes(category) ? category : "",
     subjects: SUBJECTS.filter((s) => wanted.includes(s.toLowerCase())),
-    deadline: /^\d{4}-\d{2}-\d{2}$/.test(deadline) &&
-      !isNaN(Date.parse(deadline)) ? deadline : "",
+    deadline: isRealDate(deadline) ? deadline : "",
   };
 }
 
