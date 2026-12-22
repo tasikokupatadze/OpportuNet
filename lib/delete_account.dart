@@ -161,52 +161,55 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
           top: false,
           child: ContentWidth(
             maxWidth: 480,
-            child: ListView(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
-              children: [
-                Text(
-                  context.l10n.deleteAccount,
-                  style: const TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 12),
-                Text(context.l10n.deleteAccountBody),
-                const SizedBox(height: 20),
-                if (widget.needsPassword)
-                  TextField(
-                    controller: _password,
-                    enabled: !_busy,
-                    obscureText: true,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    decoration: InputDecoration(
-                      labelText: context.l10n.password,
-                      helperText: context.l10n.deleteAccountPassword,
-                      helperMaxLines: 3,
-                      border: const OutlineInputBorder(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    context.l10n.deleteAccount,
+                    style: const TextStyle(
+                        fontSize: 22, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(context.l10n.deleteAccountBody),
+                  const SizedBox(height: 20),
+                  if (widget.needsPassword)
+                    TextField(
+                      controller: _password,
+                      enabled: !_busy,
+                      obscureText: true,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      decoration: InputDecoration(
+                        labelText: context.l10n.password,
+                        helperText: context.l10n.deleteAccountPassword,
+                        helperMaxLines: 3,
+                        border: const OutlineInputBorder(),
+                      ),
+                    )
+                  else
+                    Text(context.l10n.deleteAccountGoogle),
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child:
+                          Text(_error!, style: TextStyle(color: colors.error)),
                     ),
-                  )
-                else
-                  Text(context.l10n.deleteAccountGoogle),
-                if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child:
-                        Text(_error!, style: TextStyle(color: colors.error)),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: _busy ? null : _delete,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                      backgroundColor: colors.error,
+                      foregroundColor: colors.onError,
+                    ),
+                    child: _busy
+                        ? const BusyIndicator()
+                        : Text(context.l10n.deleteAccount),
                   ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: _busy ? null : _delete,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                    backgroundColor: colors.error,
-                    foregroundColor: colors.onError,
-                  ),
-                  child: _busy
-                      ? const BusyIndicator()
-                      : Text(context.l10n.deleteAccount),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
