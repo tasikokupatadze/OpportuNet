@@ -2,12 +2,16 @@ import 'app_ui.dart';
 import 'opportunity_stats.dart';
 import 'saved_opportunities.dart';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const kPlayStoreUrl =
-    'https://play.google.com/store/apps/details?id=com.opportunet.app';
+/// The app's page in this device's store. Apple rejects iPhone apps that link
+/// to another store.
+String get storeUrl => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+    ? 'https://apps.apple.com/app/id6852046230'
+    : 'https://play.google.com/store/apps/details?id=com.opportunet.app';
 
 /// The text sent when a student shares an opportunity: title, its website
 /// (when it has one) and a line pointing to the app.
@@ -25,7 +29,9 @@ class ActivityDetailsScreen extends StatelessWidget {
   Future<void> _launchWebsite(String website) async {
     var text = website.trim();
     // Links saved without a scheme ("example.org") can't be launched.
-    if (!text.contains('://')) text = 'https://$text';
+    if (!text.contains(RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*://'))) {
+      text = 'https://$text';
+    }
     final url = Uri.tryParse(text);
     // Listings can start as drafts from outside feeds: web pages only.
     if (url == null || !const {'https', 'http'}.contains(url.scheme)) return;
@@ -38,7 +44,7 @@ class ActivityDetailsScreen extends StatelessWidget {
       BuildContext context, String title, String website) async {
     final box = context.findRenderObject() as RenderBox?;
     final text = opportunityShareText(
-        title, website, context.l10n.shareFoundOn(kPlayStoreUrl));
+        title, website, context.l10n.shareFoundOn(storeUrl));
     final result = await SharePlus.instance.share(ShareParams(
       text: text,
       subject: title,
