@@ -53,24 +53,26 @@ function validMessages(messages) {
 }
 
 /**
- * Adds the CORS headers the web app needs.
+ * Adds the CORS headers the web app needs. A browser's preflight (OPTIONS)
+ * is answered by cors itself, which then never calls back.
  * @param {object} req The incoming request.
  * @param {object} res The response.
- * @return {Promise<void>} Resolves when the headers are set.
+ * @return {Promise<boolean>} True when the request is already answered.
  */
 function allowBrowser(req, res) {
   return new Promise((resolve, reject) => {
     cors(req, res, (err) => {
       if (err) reject(err);
-      else resolve();
+      else resolve(false);
     });
+    if (res.writableEnded) resolve(true);
   });
 }
 
 exports.callAI = onRequest(
     {secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 120},
     async (req, res) => {
-      await allowBrowser(req, res);
+      if (await allowBrowser(req, res)) return;
 
       if (req.method !== "POST") {
         return res.status(405).json({error: "Use POST"});
@@ -126,7 +128,7 @@ exports.callAI = onRequest(
 exports.deleteAccount = onRequest(
     {timeoutSeconds: 540, maxInstances: 3},
     async (req, res) => {
-      await allowBrowser(req, res);
+      if (await allowBrowser(req, res)) return;
       if (req.method !== "POST") {
         return res.status(405).json({error: "Use POST"});
       }

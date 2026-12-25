@@ -56,3 +56,24 @@ test("only a user who just signed in can delete, and only themselves",
 test("a token without a sign-in time is not recent", () => {
   assert.equal(deletion.signedInRecently({}, Date.now()), false);
 });
+
+test("a browser's preflight is answered at once", async () => {
+  const {callAI} = require("./index");
+  for (const endpoint of [deleteAccount, callAI]) {
+    const req = {
+      method: "OPTIONS",
+      headers: {
+        "origin": "https://opportunet.example",
+        "access-control-request-method": "POST",
+      },
+      get: () => "",
+    };
+    const res = new ServerResponse(req);
+    const answered = await Promise.race([
+      endpoint(req, res).then(() => true),
+      new Promise((resolve) => setTimeout(() => resolve(false), 500)),
+    ]);
+    assert.equal(answered, true);
+    assert.equal(res.statusCode, 204);
+  }
+});
