@@ -130,7 +130,7 @@ class _SaveOpportunityButtonState extends State<SaveOpportunityButton> {
               : context.l10n.saveOpportunity,
           icon: Icon(
             saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-            color: brandBlueDark,
+            color: saved ? context.savedColor : context.accent,
           ),
           onPressed: snapshot.hasData
               ? () => toggleSaved(context, widget.data, save: !saved)

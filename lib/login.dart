@@ -258,9 +258,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     keyboardType: TextInputType.emailAddress,
                     decoration: InputDecoration(
                       labelText: context.l10n.email,
-                      prefixIcon: const Icon(
+                      prefixIcon: Icon(
                         Icons.email_outlined,
-                        color: brandBlueDark,
+                        color: context.accent,
                       ),
                       filled: true,
                       fillColor: Theme.of(context).cardColor,
@@ -290,9 +290,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     obscureText: _isPswrdHidden,
                     decoration: InputDecoration(
                       labelText: context.l10n.password,
-                      prefixIcon: const Icon(
+                      prefixIcon: Icon(
                         Icons.lock_outline,
-                        color: brandBlueDark,
+                        color: context.accent,
                       ),
                       suffixIcon: IconButton(
                         icon: Icon(
@@ -343,7 +343,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Text(
                         context.l10n.forgotPassword,
                         style: TextStyle(
-                          color: brandBlueDark,
+                          color: context.accent,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -456,7 +456,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Text(
                           context.l10n.or,
                           style: TextStyle(
-                            color: Colors.grey.shade600,
+                            color: context.isDark
+                                ? Theme.of(context).colorScheme.onSurfaceVariant
+                                : Colors.grey.shade600,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -599,7 +601,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ? const BusyIndicator()
                           : Text(context.l10n.continueWithGoogle),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: brandBlueDark,
+                        foregroundColor: context.accent,
                         side: BorderSide(
                           color: Colors.grey.withValues(alpha: 0.35),
                         ),
@@ -647,7 +649,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: Text(
                             context.l10n.signUp,
                             style: TextStyle(
-                              color: brandBlueDark,
+                              color: context.accent,
                               fontWeight: FontWeight.bold,
                             ),
                           ),

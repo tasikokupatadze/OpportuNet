@@ -199,11 +199,7 @@ class NotificationHeader extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [brandBlue, Color(0xffb6ebff)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+          gradient: context.bannerGradient,
           borderRadius: BorderRadius.circular(24),
         ),
         child: Column(
@@ -212,7 +208,9 @@ class NotificationHeader extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.50),
+                color: context.isDark
+                    ? brandBlue
+                    : Colors.white.withValues(alpha: 0.50),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: const Icon(Icons.notifications_active_outlined,
@@ -229,12 +227,13 @@ class NotificationHeader extends StatelessWidget {
                       fontSize: 28,
                       height: 1.15,
                       fontWeight: FontWeight.w800,
-                      color: brandInk)),
+                      color: context.onBanner)),
             ),
             const SizedBox(height: 8),
             Text(
               context.l10n.notificationsSubtitle,
-              style: TextStyle(fontSize: 14, height: 1.5, color: brandInk),
+              style:
+                  TextStyle(fontSize: 14, height: 1.5, color: context.onBanner),
             ),
           ],
         ),
@@ -559,11 +558,7 @@ class _IconBubble extends StatelessWidget {
           color: brandBlue.withValues(alpha: 0.18),
           borderRadius: BorderRadius.circular(14),
         ),
-        child: Icon(icon,
-            color: Theme.of(context).brightness == Brightness.dark
-                ? brandBlue
-                : brandBlueDark,
-            size: 24),
+        child: Icon(icon, color: context.accent, size: 24),
       );
 }
 
@@ -575,11 +570,13 @@ class _UnreadCount extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-            color: brandBlue.withValues(alpha: 0.18),
+            color: (context.isDark ? brandGold : brandBlue)
+                .withValues(alpha: 0.18),
             borderRadius: BorderRadius.circular(12)),
         child: Text(context.l10n.unreadCount(count),
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                fontWeight: FontWeight.w600, color: _readableAccent(context))),
+                fontWeight: FontWeight.w600,
+                color: context.isDark ? brandGold : brandDeep)),
       );
 }
 

@@ -140,7 +140,7 @@ class _OpportunityStatsScreenState extends State<OpportunityStatsScreen> {
                       padding: const EdgeInsets.all(12),
                       child: Column(
                         children: [
-                          Icon(icon, color: brandBlueDark),
+                          Icon(icon, color: context.accent),
                           Text("$n",
                               style: const TextStyle(
                                   fontSize: 22, fontWeight: FontWeight.w800)),

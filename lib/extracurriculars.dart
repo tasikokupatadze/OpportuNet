@@ -415,7 +415,7 @@ class _AddActivityScreenState extends State<AddActivityScreen> {
               onPressed: _isFilling || _isPublishing ? null : _fillWithAi,
               icon: _isFilling
                   ? const BusyIndicator()
-                  : const Icon(Icons.auto_awesome, color: brandBlueDark),
+                  : Icon(Icons.auto_awesome, color: context.accent),
               label: Text(_isFilling
                   ? context.l10n.readingPost
                   : context.l10n.fillWithAiFromPost),

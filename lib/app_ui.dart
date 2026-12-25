@@ -35,20 +35,84 @@ const brandInk = Color(0xff17394e);
 const brandBlueDark = Color(0xff2b88b4);
 // Theme seed; also the readable accent on light backgrounds.
 const brandDeep = Color(0xff17658b);
+// The logo's tassel. Dark mode only, for saved items and unread counts.
+const brandGold = Color(0xfff5bd55);
+
+const _navyPage = Color(0xff0e1b26);
+const _navyBar = Color(0xff13232f);
+const _navyCard = Color(0xff172936);
+const _navyBanner = Color(0xff1c4a63);
+const _navyText = Color(0xffeaf3f8);
+
+/// Brand colors that need a different shade on dark backgrounds.
+extension BrandColors on BuildContext {
+  bool get isDark => Theme.of(this).brightness == Brightness.dark;
+
+  /// Icons, links and small highlights.
+  Color get accent => isDark ? brandBlue : brandBlueDark;
+
+  /// Bookmarks that are on.
+  Color get savedColor => isDark ? brandGold : brandBlueDark;
+
+  /// Text of a delete action.
+  Color get danger => isDark ? Theme.of(this).colorScheme.error : Colors.red;
+
+  /// The large header panels.
+  Gradient get bannerGradient => LinearGradient(
+        colors: isDark
+            ? const [_navyBanner, _navyBanner]
+            : const [brandBlue, Color(0xffb6ebff)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      );
+  Color get onBanner => isDark ? _navyText : brandInk;
+}
 
 ThemeData appTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
-  final scheme = ColorScheme.fromSeed(
+  var scheme = ColorScheme.fromSeed(
     seedColor: brandDeep,
     brightness: brightness,
   );
+  if (dark) {
+    // Navy from the logo's ink. Each surface is lighter than the one below it:
+    // page, bars, cards, menus, inputs.
+    scheme = scheme.copyWith(
+      primary: brandBlue,
+      onPrimary: brandInk,
+      primaryContainer: _navyBanner,
+      onPrimaryContainer: _navyText,
+      secondaryContainer: const Color(0xff234a60),
+      onSecondaryContainer: _navyText,
+      tertiary: brandGold,
+      onTertiary: brandInk,
+      surface: _navyCard,
+      onSurface: _navyText,
+      onSurfaceVariant: const Color(0xffa9bdc9),
+      surfaceContainerLowest: _navyPage,
+      surfaceContainerLow: _navyCard,
+      surfaceContainer: const Color(0xff1b303e),
+      surfaceContainerHigh: const Color(0xff1e3442),
+      surfaceContainerHighest: const Color(0xff213746),
+      outline: const Color(0xff6f8797),
+      outlineVariant: const Color(0xff2a4252),
+      error: const Color(0xffff9d92),
+      onError: const Color(0xff4a2529),
+      errorContainer: const Color(0xff4a2529),
+      onErrorContainer: const Color(0xffffb9b0),
+      inverseSurface: _navyText,
+      onInverseSurface: brandInk,
+      inversePrimary: brandDeep,
+    );
+  }
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
-    scaffoldBackgroundColor:
-        dark ? const Color(0xff12171c) : const Color(0xfff4f9fc),
-    appBarTheme: AppBarTheme(backgroundColor: scheme.surface),
+    scaffoldBackgroundColor: dark ? _navyPage : const Color(0xfff4f9fc),
+    appBarTheme: AppBarTheme(backgroundColor: dark ? _navyBar : scheme.surface),
+    navigationBarTheme:
+        NavigationBarThemeData(backgroundColor: dark ? _navyBar : null),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: brandBlue,
@@ -83,10 +147,11 @@ class ContentWidth extends StatelessWidget {
 class BusyIndicator extends StatelessWidget {
   const BusyIndicator({super.key});
   @override
-  Widget build(BuildContext context) => const SizedBox(
+  Widget build(BuildContext context) => SizedBox(
         width: 22,
         height: 22,
-        child: CircularProgressIndicator(strokeWidth: 2, color: brandInk),
+        child: CircularProgressIndicator(
+            strokeWidth: 2, color: context.isDark ? brandBlue : brandInk),
       );
 }
 
@@ -158,8 +223,8 @@ class _LegalTextState extends State<LegalText> {
 
   TextSpan _link(String text, TapGestureRecognizer recognizer) => TextSpan(
         text: text,
-        style: const TextStyle(
-          color: brandBlueDark,
+        style: TextStyle(
+          color: context.accent,
           fontWeight: FontWeight.bold,
         ),
         recognizer: recognizer,

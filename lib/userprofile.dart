@@ -74,11 +74,7 @@ class UserProfile extends StatelessWidget {
                   width: double.infinity,
                   padding: EdgeInsets.all(22),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [brandBlue, Color(0xffb6ebff)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
+                    gradient: context.bannerGradient,
                     borderRadius: BorderRadius.circular(28),
                     boxShadow: [
                       BoxShadow(
@@ -137,7 +133,7 @@ class UserProfile extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
-                          color: brandInk,
+                          color: context.onBanner,
                         ),
                       ),
                       SizedBox(height: 8),
@@ -147,7 +143,9 @@ class UserProfile extends StatelessWidget {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.7),
+                          color: context.isDark
+                              ? brandBlue.withValues(alpha: 0.18)
+                              : Colors.white.withValues(alpha: 0.7),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
@@ -155,7 +153,7 @@ class UserProfile extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: brandBlueDark,
+                            color: context.accent,
                           ),
                         ),
                       ),
@@ -245,7 +243,7 @@ class UserProfile extends StatelessWidget {
               color: brandBlue.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: brandBlueDark, size: 20),
+            child: Icon(icon, color: context.accent, size: 20),
           ),
           SizedBox(height: 12),
           Text(title,
@@ -299,7 +297,7 @@ class UserProfile extends StatelessWidget {
                   color: brandBlue.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: brandBlueDark, size: 20),
+                child: Icon(icon, color: context.accent, size: 20),
               ),
               SizedBox(width: 10),
               Text(

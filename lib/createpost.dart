@@ -159,9 +159,9 @@ class _CreatePostState extends State<CreatePost> {
                           initialValue: _selectedCategory,
                           decoration: InputDecoration(
                             labelText: context.l10n.postCategory,
-                            prefixIcon: const Icon(
+                            prefixIcon: Icon(
                               Icons.category_outlined,
-                              color: brandBlueDark,
+                              color: context.accent,
                             ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
