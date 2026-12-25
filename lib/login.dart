@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'guest.dart';
 import 'signup.dart';
 import 'resetpass.dart';
 
@@ -621,7 +622,20 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: LegalText(prefix: context.l10n.continueAgreePrefix),
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
+
+                  // GUEST
+                  TextButton(
+                    onPressed:
+                        _isBusy ? null : () => browsingAsGuest.value = true,
+                    child: Text(
+                      context.l10n.continueWithoutAccount,
+                      style: TextStyle(
+                        color: context.accent,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
 
                   // SIGN-UP
                   Center(

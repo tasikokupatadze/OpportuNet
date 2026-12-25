@@ -49,40 +49,54 @@ String _chatTitle(List<_Msg> newestFirst) {
   return first.isEmpty ? 'New chat' : first.replaceAll(RegExp(r'\s+'), ' ');
 }
 
+String _consentKey(String uid) => 'ai_consent_$uid';
+
 /// Asks once per account before anything is sent to the AI provider.
-Future<bool> hasAiConsent(BuildContext context, String uid) async {
-  final prefs = await SharedPreferences.getInstance();
-  final key = 'ai_consent_$uid';
-  if (prefs.getBool(key) ?? false) return true;
-  if (!context.mounted) return false;
-  final allowed = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      scrollable: true,
-      title: Text(context.l10n.aiConsentTitle),
-      content: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(context.l10n.aiConsentBody),
-          const SizedBox(height: 12),
-          const LegalText(prefix: ''),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(context.l10n.notNow),
+Future<bool> hasAiConsent(BuildContext context, String uid) => askOnce(
+      context,
+      key: _consentKey(uid),
+      title: context.l10n.aiConsentTitle,
+      body: context.l10n.aiConsentBody,
+      accept: context.l10n.allow,
+    );
+
+/// Settings switch that shows and withdraws that consent.
+class AiConsentTile extends StatefulWidget {
+  final String uid;
+  const AiConsentTile({super.key, required this.uid});
+
+  @override
+  State<AiConsentTile> createState() => _AiConsentTileState();
+}
+
+class _AiConsentTileState extends State<AiConsentTile> {
+  Future<bool> _allowed() async =>
+      (await SharedPreferences.getInstance())
+          .getBool(_consentKey(widget.uid)) ??
+      false;
+
+  Future<void> _change(bool allow) async {
+    if (allow) {
+      await hasAiConsent(context, widget.uid);
+    } else {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_consentKey(widget.uid));
+    }
+    if (mounted) setState(() {});
+  }
+
+  // Read again on every build: Ask AI can change it while this tab is kept.
+  @override
+  Widget build(BuildContext context) => FutureBuilder<bool>(
+        future: _allowed(),
+        builder: (context, snapshot) => SwitchListTile(
+          secondary: const Icon(Icons.auto_awesome_outlined),
+          title: Text(context.l10n.aiSharing),
+          subtitle: Text(context.l10n.aiSharingSubtitle),
+          value: snapshot.data ?? false,
+          onChanged: snapshot.hasData ? _change : null,
         ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(context.l10n.allow),
-        ),
-      ],
-    ),
-  );
-  if (allowed != true) return false;
-  await prefs.setBool(key, true);
-  return true;
+      );
 }
 
 class AiChat extends StatefulWidget {

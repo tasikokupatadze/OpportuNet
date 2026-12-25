@@ -1267,4 +1267,45 @@ class AppLocalizationsKa extends AppLocalizations {
 
   @override
   String get notNow => 'ახლა არა';
+
+  @override
+  String get continueWithoutAccount => 'ანგარიშის გარეშე გაგრძელება';
+
+  @override
+  String get logInOrSignUp => 'შესვლა ან რეგისტრაცია';
+
+  @override
+  String get guestCommunity =>
+      'შედით ანგარიშში, რომ პოსტები წაიკითხოთ და საუბარში ჩაერთოთ.';
+
+  @override
+  String get guestAskAi => 'შედით ანგარიშში, რომ AI-ს შესაძლებლობებზე ჰკითხოთ.';
+
+  @override
+  String get guestProfile =>
+      'შედით ანგარიშში, რომ პროფილი შექმნათ, შესაძლებლობები შეინახოთ და შეხსენებები მიიღოთ.';
+
+  @override
+  String get guestSave =>
+      'შედით ანგარიშში, რომ შესაძლებლობები შეინახოთ და ვადის შეხსენებები მიიღოთ.';
+
+  @override
+  String get helpAndContact => 'დახმარება და კონტაქტი';
+
+  @override
+  String get aiSharing => 'მონაცემების გაზიარება AI-სთვის';
+
+  @override
+  String get aiSharingSubtitle =>
+      'თქვენი კითხვები, ასაკი და ინტერესები ეგზავნება Anthropic-ს. გაზიარების შესაწყვეტად გამორთეთ.';
+
+  @override
+  String get communityRulesTitle => 'ფორუმის წესები';
+
+  @override
+  String get communityRulesBody =>
+      'იყავით თავაზიანი. დაუშვებელია ბულინგი, სიძულვილის ენა, მუქარა, სექსუალური შინაარსი და სპამი. ასეთ შინაარსს ვშლით, ხოლო მის ავტორს შეიძლება ანგარიში გავუუქმოთ. პოსტის, კომენტარის ან პროფილის გასაჩივრება მისი მენიუდან შეგიძლიათ.';
+
+  @override
+  String get agree => 'ვეთანხმები';
 }

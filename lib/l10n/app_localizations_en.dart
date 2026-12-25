@@ -1268,4 +1268,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notNow => 'Not now';
+
+  @override
+  String get continueWithoutAccount => 'Continue without an account';
+
+  @override
+  String get logInOrSignUp => 'Log in or sign up';
+
+  @override
+  String get guestCommunity =>
+      'Log in to read posts and join the conversation.';
+
+  @override
+  String get guestAskAi => 'Log in to ask AI about opportunities.';
+
+  @override
+  String get guestProfile =>
+      'Log in to set up your profile, save opportunities and get reminders.';
+
+  @override
+  String get guestSave =>
+      'Log in to save opportunities and get deadline reminders.';
+
+  @override
+  String get helpAndContact => 'Help and contact';
+
+  @override
+  String get aiSharing => 'Share data with Ask AI';
+
+  @override
+  String get aiSharingSubtitle =>
+      'Your questions, age and interests go to Anthropic. Turn this off to stop sharing.';
+
+  @override
+  String get communityRulesTitle => 'Community rules';
+
+  @override
+  String get communityRulesBody =>
+      'Be kind. Bullying, hate, threats, sexual content and spam are not allowed. We remove them, and people who post them can lose their account. You can report a post, comment or profile from its menu.';
+
+  @override
+  String get agree => 'I agree';
 }

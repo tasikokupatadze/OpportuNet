@@ -125,6 +125,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
     setState(() => _isSending = true);
 
     try {
+      if (!await acceptsCommunityRules(context, user.uid) || !mounted) return;
       final userDoc = await FirebaseFirestore.instance
           .collection("users")
           .doc(user.uid)

@@ -409,5 +409,17 @@
   "aiConsentTitle": "Before you use Ask AI",
   "aiConsentBody": "To answer you, OpportuNet sends your question, recent messages from this chat, and the age and interests in your profile to Anthropic, the company that makes the Claude AI model. Please don't share anything you want to keep private.",
   "allow": "Allow",
-  "notNow": "Not now"
+  "notNow": "Not now",
+  "continueWithoutAccount": "Continue without an account",
+  "logInOrSignUp": "Log in or sign up",
+  "guestCommunity": "Log in to read posts and join the conversation.",
+  "guestAskAi": "Log in to ask AI about opportunities.",
+  "guestProfile": "Log in to set up your profile, save opportunities and get reminders.",
+  "guestSave": "Log in to save opportunities and get deadline reminders.",
+  "helpAndContact": "Help and contact",
+  "aiSharing": "Share data with Ask AI",
+  "aiSharingSubtitle": "Your questions, age and interests go to Anthropic. Turn this off to stop sharing.",
+  "communityRulesTitle": "Community rules",
+  "communityRulesBody": "Be kind. Bullying, hate, threats, sexual content and spam are not allowed. We remove them, and people who post them can lose their account. You can report a post, comment or profile from its menu.",
+  "agree": "I agree"
 }

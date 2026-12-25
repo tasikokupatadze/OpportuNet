@@ -70,6 +70,15 @@ bool rejectBlockedLanguage(BuildContext context, String text) {
   return true;
 }
 
+/// Shows the community rules before a student's first post or comment.
+Future<bool> acceptsCommunityRules(BuildContext context, String uid) => askOnce(
+      context,
+      key: 'community_rules_$uid',
+      title: context.l10n.communityRulesTitle,
+      body: context.l10n.communityRulesBody,
+      accept: context.l10n.agree,
+    );
+
 /// The report's id and fields must match the reports rules.
 void _setReport(WriteBatch batch, String me, String path, String authorId,
         String reason) =>

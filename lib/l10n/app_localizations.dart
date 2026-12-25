@@ -2414,6 +2414,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not now'**
   String get notNow;
+
+  /// No description provided for @continueWithoutAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue without an account'**
+  String get continueWithoutAccount;
+
+  /// No description provided for @logInOrSignUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in or sign up'**
+  String get logInOrSignUp;
+
+  /// No description provided for @guestCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to read posts and join the conversation.'**
+  String get guestCommunity;
+
+  /// No description provided for @guestAskAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to ask AI about opportunities.'**
+  String get guestAskAi;
+
+  /// No description provided for @guestProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to set up your profile, save opportunities and get reminders.'**
+  String get guestProfile;
+
+  /// No description provided for @guestSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to save opportunities and get deadline reminders.'**
+  String get guestSave;
+
+  /// No description provided for @helpAndContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Help and contact'**
+  String get helpAndContact;
+
+  /// No description provided for @aiSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Share data with Ask AI'**
+  String get aiSharing;
+
+  /// No description provided for @aiSharingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your questions, age and interests go to Anthropic. Turn this off to stop sharing.'**
+  String get aiSharingSubtitle;
+
+  /// No description provided for @communityRulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Community rules'**
+  String get communityRulesTitle;
+
+  /// No description provided for @communityRulesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Be kind. Bullying, hate, threats, sexual content and spam are not allowed. We remove them, and people who post them can lose their account. You can report a post, comment or profile from its menu.'**
+  String get communityRulesBody;
+
+  /// No description provided for @agree.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree'**
+  String get agree;
 }
 
 class _AppLocalizationsDelegate
