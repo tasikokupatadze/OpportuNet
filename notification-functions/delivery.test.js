@@ -163,3 +163,55 @@ test('people who blocked the author get no push about their post', async () => {
   assert.strictEqual(await deliver(db, send, 1), 0);
   assert.deepStrictEqual(received, { 'phone-a': 1, 'phone-c': 1 });
 });
+
+const digestRun = { scheduleTime: '2026-11-24T14:00:00Z' };
+function digestDb(users) {
+  const createdAt = { toDate: () => new Date('2026-11-24T08:00:00Z') };
+  const docs = {
+    'camps/m': { title: 'Maths camp', subjects: ['Maths'], createdAt },
+    'olympiads/p': { title: 'Physics olympiad', subjects: ['Physics'], createdAt },
+  };
+  for (const [uid, { interests, lang }] of Object.entries(users)) {
+    docs[`users/${uid}`] = { interests };
+    docs[`users/${uid}/notificationDevices/1`] = device(uid, lang);
+  }
+  return new FakeFirestore(docs);
+}
+
+test('new opportunities: one push each, matched to interests, once a day', async () => {
+  const db = digestDb({
+    all: {}, maths: { interests: ['maths'], lang: 'ka' }, none: { interests: ['english'] },
+  });
+  const sent = [];
+  const { sendNewOpportunities } = load(db, async ({ tokens, notification, data }) => {
+    for (const token of tokens) sent.push([token, notification.title, data.type]);
+    return { responses: tokens.map(() => ({ success: true })) };
+  });
+  await sendNewOpportunities.run(digestRun);
+  await sendNewOpportunities.run(digestRun); // A repeated event must not push again.
+  assert.deepStrictEqual(sent.sort(), [
+    ['all', '2 new opportunities', 'opportunities'],
+    ['maths', 'ახალი შესაძლებლობა', 'opportunity'],
+  ]);
+  // Next day: both listings are old.
+  await sendNewOpportunities.run({ scheduleTime: '2026-11-25T14:00:00Z' });
+  assert.strictEqual(sent.length, 2);
+});
+
+test('new opportunities: a failed device is tried once more, a dead one is removed', async () => {
+  const db = digestDb({ ok: {}, flaky: {}, dead: {} });
+  const received = [];
+  let calls = 0;
+  const { sendNewOpportunities } = load(db, async ({ tokens }) => {
+    calls++;
+    return { responses: tokens.map((token) => {
+      if (token === 'dead') return { success: false, error: { code: 'messaging/registration-token-not-registered' } };
+      if (token === 'flaky' && calls === 1) return { success: false, error: { code: 'messaging/server-unavailable' } };
+      received.push(token);
+      return { success: true };
+    }) };
+  });
+  await sendNewOpportunities.run(digestRun);
+  assert.deepStrictEqual(received, ['ok', 'flaky']);
+  assert.strictEqual(db.data('users/dead/notificationDevices/1'), undefined);
+});
