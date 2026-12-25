@@ -46,5 +46,5 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
-      - run: npm install --no-audit --no-fund && npm test
+      - run: npm ci --no-audit --no-fund && npm test
         working-directory: test/rules
