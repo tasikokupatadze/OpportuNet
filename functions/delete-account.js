@@ -22,11 +22,13 @@ async function deleteUserData(db, bucket, uid) {
       db.collectionGroup("comments").where("userId", "==", uid));
   for (const comment of comments) {
     await db.runTransaction(async (transaction) => {
-      const post = await transaction.get(comment.ref.parent.parent);
+      // null for a stray comment that is not under a post.
+      const postRef = comment.ref.parent.parent;
+      const post = postRef && await transaction.get(postRef);
       const current = await transaction.get(comment.ref);
       if (!current.exists) return;
       transaction.delete(comment.ref);
-      if (post.exists) {
+      if (post && post.exists) {
         transaction.update(post.ref, {commentsCount: FieldValue.increment(-1)});
       }
     });

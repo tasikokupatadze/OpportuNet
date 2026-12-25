@@ -133,11 +133,15 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     final user = FirebaseAuth.instance.currentUser;
     uid = user!.uid;
-    _blockedSub = blockedUsersOf(uid).snapshots().listen(
-          (snapshot) =>
-              blockedUsers.value = {for (final doc in snapshot.docs) doc.id},
-          onError: (Object e) => debugPrint('Blocked users not loaded: $e'),
-        );
+    var blockedLoaded = false;
+    _blockedSub = blockedUsersOf(uid).snapshots().listen((snapshot) {
+      blockedLoaded = true;
+      blockedUsers.value = {for (final doc in snapshot.docs) doc.id};
+    }, onError: (Object e) {
+      debugPrint('Blocked users not loaded: $e');
+      // Don't keep the list of whoever was signed in before.
+      if (!blockedLoaded) blockedUsers.value = {};
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) NotificationService.instance.openPending();
     });

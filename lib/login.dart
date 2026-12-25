@@ -471,8 +471,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                   }
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                        content:
-                                            Text(context.l10n.appleFailed)),
+                                        content: Text(
+                                      e is FirebaseAuthException &&
+                                              e.code ==
+                                                  'account-exists-with-different-credential'
+                                          ? context.l10n.appleEmailInUse
+                                          : context.l10n.appleFailed,
+                                    )),
                                   );
                                 } finally {
                                   if (mounted) {

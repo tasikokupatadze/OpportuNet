@@ -134,18 +134,35 @@ final privacyUri = Uri.parse(
     'https://docs.google.com/document/d/1ZVM54y9rXpq_vEWOW-5cO6KEZH0koECwn-ivQEDhuaw/edit?usp=sharing');
 
 /// "[prefix] Terms and Privacy Policy", with both names opening the document.
-class LegalText extends StatelessWidget {
+class LegalText extends StatefulWidget {
   final String prefix;
   const LegalText({super.key, required this.prefix});
 
-  TextSpan _link(String text, Uri uri) => TextSpan(
+  @override
+  State<LegalText> createState() => _LegalTextState();
+}
+
+class _LegalTextState extends State<LegalText> {
+  final _terms = _opens(termsUri);
+  final _privacy = _opens(privacyUri);
+
+  static TapGestureRecognizer _opens(Uri uri) => TapGestureRecognizer()
+    ..onTap = () => launchUrl(uri, mode: LaunchMode.externalApplication);
+
+  @override
+  void dispose() {
+    _terms.dispose();
+    _privacy.dispose();
+    super.dispose();
+  }
+
+  TextSpan _link(String text, TapGestureRecognizer recognizer) => TextSpan(
         text: text,
         style: const TextStyle(
           color: brandBlueDark,
           fontWeight: FontWeight.bold,
         ),
-        recognizer: TapGestureRecognizer()
-          ..onTap = () => launchUrl(uri, mode: LaunchMode.externalApplication),
+        recognizer: recognizer,
       );
 
   @override
@@ -153,10 +170,10 @@ class LegalText extends StatelessWidget {
         TextSpan(
           style: const TextStyle(fontSize: 13),
           children: [
-            TextSpan(text: prefix),
-            _link(context.l10n.terms, termsUri),
+            TextSpan(text: widget.prefix),
+            _link(context.l10n.terms, _terms),
             TextSpan(text: context.l10n.and),
-            _link(context.l10n.privacyPolicy, privacyUri),
+            _link(context.l10n.privacyPolicy, _privacy),
           ],
         ),
       );

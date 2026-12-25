@@ -62,9 +62,8 @@ Future<void> _deleteAccount(User user) async {
     final again = await user.reauthenticateWithProvider(AppleAuthProvider());
     final code = again.additionalUserInfo?.authorizationCode;
     try {
-      if (code != null) {
-        await FirebaseAuth.instance.revokeTokenWithAuthorizationCode(code);
-      }
+      if (code == null) throw StateError('Apple returned no code');
+      await FirebaseAuth.instance.revokeTokenWithAuthorizationCode(code);
     } catch (e) {
       // Still delete the account: the user can also remove the app from
       // their Apple ID settings.
@@ -77,14 +76,17 @@ Future<void> _deleteAccount(User user) async {
     Uri.parse(
         'https://us-central1-opportunet-bd7b8.cloudfunctions.net/deleteAccount'),
     headers: {'Authorization': 'Bearer $token'},
-  );
+  ).timeout(const Duration(minutes: 2)); // Trying again is safe.
   if (response.statusCode != 200) {
     throw StateError('deleteAccount returned ${response.statusCode}');
   }
   try {
     await NotificationService.instance.signOut();
   } catch (_) {
-    // The account is gone either way; never leave it signed in here.
-    await FirebaseAuth.instance.signOut();
+    // The account is gone either way; never leave it signed in here, or say
+    // that deleting it failed.
+    await FirebaseAuth.instance.signOut().catchError((Object e) {
+      debugPrint('Sign-out after deletion failed: $e');
+    });
   }
 }

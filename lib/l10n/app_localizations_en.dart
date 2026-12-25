@@ -1213,6 +1213,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appleFailed => 'Couldn\'t sign in with Apple. Please try again.';
 
   @override
+  String get appleEmailInUse =>
+      'This email already has an OpportuNet account. Log in with your password or Google instead.';
+
+  @override
   String get continueAgreePrefix => 'By continuing, you agree to the ';
 
   @override

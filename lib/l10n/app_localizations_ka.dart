@@ -1213,6 +1213,10 @@ class AppLocalizationsKa extends AppLocalizations {
   String get appleFailed => 'Apple-ით შესვლა ვერ მოხერხდა. სცადეთ თავიდან.';
 
   @override
+  String get appleEmailInUse =>
+      'ამ ელფოსტით OpportuNet-ის ანგარიში უკვე არსებობს. შედით პაროლით ან Google-ით.';
+
+  @override
   String get continueAgreePrefix => 'გაგრძელებით ეთანხმებით ';
 
   @override

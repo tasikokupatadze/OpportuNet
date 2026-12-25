@@ -206,17 +206,7 @@ class BlockedUsersScreen extends StatelessWidget {
                         ListTile(
                           key: ValueKey(uid),
                           leading: const Icon(Icons.person_off_outlined),
-                          title: FutureBuilder(
-                            future: FirebaseFirestore.instance
-                                .collection('users')
-                                .doc(uid)
-                                .get(),
-                            builder: (context, snapshot) {
-                              final name = _fullName(snapshot.data?.data());
-                              return Text(
-                                  name.isEmpty ? context.l10n.user : name);
-                            },
-                          ),
+                          title: _UserName(uid),
                           trailing: TextButton(
                             onPressed: () => _unblock(context, uid),
                             child: Text(context.l10n.unblock),
@@ -226,6 +216,29 @@ class BlockedUsersScreen extends StatelessWidget {
                   ),
           ),
         ),
+      );
+}
+
+/// Loads the name once, so other rows don't flicker when one is unblocked.
+class _UserName extends StatefulWidget {
+  final String uid;
+  const _UserName(this.uid);
+
+  @override
+  State<_UserName> createState() => _UserNameState();
+}
+
+class _UserNameState extends State<_UserName> {
+  late final _user =
+      FirebaseFirestore.instance.collection('users').doc(widget.uid).get();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+        future: _user,
+        builder: (context, snapshot) {
+          final name = _fullName(snapshot.data?.data());
+          return Text(name.isEmpty ? context.l10n.user : name);
+        },
       );
 }
 

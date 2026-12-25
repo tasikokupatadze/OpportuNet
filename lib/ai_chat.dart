@@ -92,6 +92,7 @@ class AiChat extends StatefulWidget {
 
 class _AiChatState extends State<AiChat> {
   final _input = TextEditingController();
+  bool _checkingConsent = false;
   late Stream<QuerySnapshot<Map<String, dynamic>>> _stream;
   late String _chatId = _newChatId();
 
@@ -205,7 +206,13 @@ class _AiChatState extends State<AiChat> {
 
   Future<void> _send([String? preset]) async {
     final text = (preset ?? _input.text).trim();
-    if (text.isEmpty || !await hasAiConsent(context, widget.uid)) return;
+    if (text.isEmpty || _checkingConsent) return;
+    _checkingConsent = true; // A second tap must not send this twice.
+    try {
+      if (!await hasAiConsent(context, widget.uid)) return;
+    } finally {
+      _checkingConsent = false;
+    }
     final chatId = _chatId; // the user may switch chats while we wait
     _input.clear();
 

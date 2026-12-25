@@ -2313,6 +2313,12 @@ abstract class AppLocalizations {
   /// **'Couldn\'t sign in with Apple. Please try again.'**
   String get appleFailed;
 
+  /// No description provided for @appleEmailInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'This email already has an OpportuNet account. Log in with your password or Google instead.'**
+  String get appleEmailInUse;
+
   /// No description provided for @continueAgreePrefix.
   ///
   /// In en, this message translates to:
