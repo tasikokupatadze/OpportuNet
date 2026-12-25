@@ -1,0 +1,58 @@
+# Builds the iOS app and uploads it to App Store Connect (TestFlight).
+# Start it by hand from the Codemagic dashboard; pushes don't trigger it.
+workflows:
+  ios-release:
+    name: iOS release
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: opportunet_asc # name of the API key in Codemagic
+    environment:
+      flutter: 3.50.0 # keep in step with .github/workflows/appetize.yml
+      xcode: 26.6
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.opportunet.app
+      vars:
+        APP_STORE_APPLE_ID: "6852046230" # App Store Connect > App Information > Apple ID
+    scripts:
+      - name: Check release setup
+        script: |
+          failed=0
+          if [ "$APP_STORE_APPLE_ID" = "0000000000" ]; then
+            echo "Set APP_STORE_APPLE_ID in codemagic.yaml."
+            failed=1
+          fi
+          if grep -q "com.example.helloWorld" lib/firebase_options.dart; then
+            echo "lib/firebase_options.dart still uses the old iOS Firebase app. Copy in the values from the com.opportunet.app GoogleService-Info.plist."
+            failed=1
+          fi
+          # Without these two, tapping Google sign-in fails on iOS.
+          for key in GIDClientID CFBundleURLTypes; do
+            if ! grep -q "<key>$key</key>" ios/Runner/Info.plist; then
+              echo "ios/Runner/Info.plist is missing $key (needed for Google sign-in)."
+              failed=1
+            fi
+          done
+          exit $failed
+      - name: Install dependencies
+        script: flutter pub get
+      - name: Run tests
+        script: flutter test
+      - name: Apply signing profiles
+        script: xcode-project use-profiles
+      - name: Build IPA
+        script: |
+          # No earlier build (first release) prints nothing, so start at 1.
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || true)
+          flutter build ipa --release \
+            --build-number=$(( ${LATEST:-0} + 1 )) \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false

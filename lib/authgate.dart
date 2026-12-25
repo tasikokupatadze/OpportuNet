@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'delete_account.dart';
 import 'notification_service.dart';
 import 'login.dart';
 import 'main.dart';
@@ -44,16 +45,52 @@ class _AuthGateState extends State<AuthGate> {
   }
 }
 
+/// The screen for an account that has not confirmed its email, with [check]
+/// in place of the Firebase lookup.
+@visibleForTesting
+Widget checkProfileScreen(
+        User user, Future<bool> Function({bool refresh}) check) =>
+    _CheckProfile(key: ValueKey(user.uid), user: user, check: check);
+
 class _CheckProfile extends StatefulWidget {
-  const _CheckProfile({required super.key, required this.user});
+  const _CheckProfile({required super.key, required this.user, this.check});
   final User user;
+
+  /// Replaced in tests.
+  final Future<bool> Function({bool refresh})? check;
 
   @override
   State<_CheckProfile> createState() => _CheckProfileState();
 }
 
 class _CheckProfileState extends State<_CheckProfile> {
-  late Future<bool> _allowed = _check();
+  late Future<bool> _allowed = _run();
+
+  Future<bool> _run({bool refresh = false}) =>
+      (widget.check ?? _check)(refresh: refresh);
+  bool _sending = false;
+
+  /// Sends the confirmation email again. Without this a student who lost
+  /// the first one has no way back into their account.
+  Future<void> _resend() async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _sending = true);
+    String message;
+    try {
+      await widget.user.sendEmailVerification();
+      message = l10n.verificationSent;
+    } on FirebaseAuthException catch (error) {
+      message = error.code == 'too-many-requests'
+          ? l10n.tooManyAttempts
+          : l10n.checkInternet;
+    } catch (_) {
+      message = l10n.checkInternet;
+    }
+    if (!mounted) return;
+    setState(() => _sending = false);
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
 
   Future<bool> _check({bool refresh = false}) async {
     final user = widget.user;
@@ -92,8 +129,15 @@ class _CheckProfileState extends State<_CheckProfile> {
                     : context.l10n.verifyEmailFirst),
                 TextButton(
                   onPressed: () =>
-                      setState(() => _allowed = _check(refresh: true)),
+                      setState(() => _allowed = _run(refresh: true)),
                   child: Text(context.l10n.tryAgain),
+                ),
+                // Also when the profile did not load: sending the email
+                // does not need it, and a flaky connection must not leave
+                // the student without a way to get a new one.
+                TextButton(
+                  onPressed: _sending ? null : _resend,
+                  child: Text(context.l10n.resendVerification),
                 ),
                 TextButton(
                   onPressed: () async {
@@ -108,6 +152,10 @@ class _CheckProfileState extends State<_CheckProfile> {
                     }
                   },
                   child: Text(context.l10n.logOut),
+                ),
+                TextButton(
+                  onPressed: () => openDeleteAccount(context),
+                  child: Text(context.l10n.deleteAccount),
                 ),
               ],
             ),

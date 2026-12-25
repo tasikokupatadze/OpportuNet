@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'userprofile.dart';
 import 'commentssheet.dart';
 import 'createpost.dart';
+import 'moderation.dart';
 
 const kAccent = brandBlue;
 const kAccentDark = brandBlueDark;
@@ -47,13 +48,41 @@ class _CommunityFeedState extends State<CommunityFeed> {
   String _query = "";
   final _searchCtrl = TextEditingController();
   late Stream<QuerySnapshot> _postsStream = _connectPosts();
+  bool _isOrganizer = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRole();
+    blockedUsers.addListener(_onBlockedChanged);
+  }
+
+  /// Read once: asking inside the list would cost one database read for every
+  /// visible post each time the list rebuilds, such as on every search letter.
+  Future<void> _loadRole() async {
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(FirebaseAuth.instance.currentUser?.uid)
+          .get();
+      if (mounted) {
+        setState(() => _isOrganizer = doc.data()?['role'] == 'organizer');
+      }
+    } catch (_) {
+      // Role-specific actions stay hidden when the role cannot be loaded.
+    }
+  }
+
   Stream<QuerySnapshot> _connectPosts() => FirebaseFirestore.instance
       .collection('posts')
       .orderBy('timestamp', descending: true)
       .snapshots();
 
+  void _onBlockedChanged() => setState(() {});
+
   @override
   void dispose() {
+    blockedUsers.removeListener(_onBlockedChanged);
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -99,7 +128,11 @@ class _CommunityFeedState extends State<CommunityFeed> {
           child: StreamBuilder<QuerySnapshot>(
             stream: _postsStream,
             builder: (context, snapshot) {
-              final all = snapshot.data?.docs ?? [];
+              final all = <QueryDocumentSnapshot>[
+                for (final d in snapshot.data?.docs ?? [])
+                  if (!blockedUsers.value.contains((d.data() as Map)["userId"]))
+                    d,
+              ];
               final counts = <String, int>{"All": all.length};
               for (final d in all) {
                 final c = categoryOf(
@@ -162,23 +195,9 @@ class _CommunityFeedState extends State<CommunityFeed> {
                       padding: EdgeInsets.fromLTRB(14, 6, 14, 100),
                       sliver: SliverList.builder(
                         itemCount: posts.length,
-                        itemBuilder: (context, i) =>
-                            FutureBuilder<DocumentSnapshot>(
-                          future: FirebaseFirestore.instance
-                              .collection('users')
-                              .doc(FirebaseAuth.instance.currentUser?.uid)
-                              .get(),
-                          builder: (context, roleSnapshot) {
-                            final roleData = roleSnapshot.data?.data()
-                                as Map<String, dynamic>?;
-                            final isOrganizer =
-                                roleData?['role'] == 'organizer';
-
-                            return PostCard(
-                              post: posts[i],
-                              isOrganizer: isOrganizer,
-                            );
-                          },
+                        itemBuilder: (context, i) => PostCard(
+                          post: posts[i],
+                          isOrganizer: _isOrganizer,
                         ),
                       ),
                     ),
@@ -620,6 +639,14 @@ class PostCard extends StatelessWidget {
                       _openProfile(context, userId);
                       return;
                     }
+                    if (v == "report") {
+                      await reportContent(context, ref.path, userId);
+                      return;
+                    }
+                    if (v == "block") {
+                      await blockUser(context, ref.path, userId);
+                      return;
+                    }
 
                     if (v == "delete" && user != null) {
                       if (user.uid != userId && !isOrganizer) return;
@@ -673,6 +700,12 @@ class PostCard extends StatelessWidget {
                       value: "profile",
                       child: Text(context.l10n.viewProfile),
                     ),
+                    if (user?.uid != userId && userId.isNotEmpty) ...[
+                      PopupMenuItem(
+                          value: "report", child: Text(context.l10n.report)),
+                      PopupMenuItem(
+                          value: "block", child: Text(context.l10n.blockUser)),
+                    ],
                     if (user?.uid == userId || isOrganizer)
                       PopupMenuItem(
                           value: "delete", child: Text(context.l10n.delete)),

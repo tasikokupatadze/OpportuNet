@@ -1,4 +1,5 @@
 import 'app_ui.dart';
+import 'moderation.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -38,6 +39,7 @@ class _CreatePostState extends State<CreatePost> {
       );
       return;
     }
+    if (rejectBlockedLanguage(context, text)) return;
 
     setState(() {
       _isPosting = true;

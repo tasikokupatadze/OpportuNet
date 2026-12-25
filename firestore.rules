@@ -6,6 +6,27 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // A password account created after verification became mandatory must
+    // confirm its email before writing anything other students see. Google
+    // accounts and profiles from before that change are unaffected. This is
+    // the same test the app's AuthGate makes, enforced here as well so that
+    // a token used outside the app cannot skip it.
+    function verifiedWriter() {
+      return signedIn()
+        && (request.auth.token.get('email_verified', false) == true
+          || get(/databases/$(database)/documents/users/$(request.auth.uid))
+              .data.get('requiresEmailVerification', false) != true);
+    }
+
+    // False while the deleteAccount function erases this account
+    // (functions/delete-account.js), and once the profile is gone: nothing
+    // new may appear behind the cleanup.
+    function profileActive() {
+      let profile = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(profile)
+        && get(profile).data.get('deletingAccount', false) != true;
+    }
+
     function isOrganizer() {
       return signedIn() &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "organizer";
@@ -42,7 +63,10 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read: if signedIn();
+      // One profile at a time. Listing would let any account download every
+      // student's name, age and interests; the app never does it.
+      allow get: if signedIn();
+      allow list: if false;
 
       allow create: if signedIn()
         && request.auth.uid == userId
@@ -54,6 +78,8 @@ service cloud.firestore {
       allow update: if signedIn()
         && request.auth.uid == userId
         && request.resource.data.role == resource.data.role
+        && request.resource.data.get('deletingAccount', false)
+          == resource.data.get('deletingAccount', false)
         && (resource.data.get('requiresEmailVerification', false) != true
           || request.resource.data.get('requiresEmailVerification', false) == true
           || request.auth.token.get('email_verified', false) == true);
@@ -100,6 +126,38 @@ service cloud.firestore {
         && savedId ==
           request.resource.data.section + '_' + request.resource.data.opportunityId
         && request.resource.data.lang in ['en', 'ka'];
+    }
+
+    // People a user has blocked. Private to that user, so nobody can see who
+    // blocked them; deliverNotificationPush (Admin SDK) reads uid.
+    match /users/{uid}/blockedUsers/{blockedId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && blockedId != uid
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == blockedId
+        && request.resource.data.createdAt == request.time;
+    }
+
+    // Reports of posts, comments and profiles. One per reporter and item, so
+    // reporting again replaces the earlier one. Organizers act on the path, so
+    // it may only point at community content.
+    match /reports/{reportId} {
+      allow read, delete: if isOrganizer();
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(
+          ['path', 'reportedUserId', 'reporterId', 'reason', 'createdAt'])
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reportedUserId is string
+        && request.resource.data.reportedUserId.size() <= 128
+        && request.resource.data.path is string
+        && request.resource.data.path.matches(
+          '^(posts/[^/]+(/comments/[^/]+)?|users/[^/]+)$')
+        && reportId == request.auth.uid + '_'
+          + request.resource.data.path.replace('/', '_')
+        && request.resource.data.reason in
+          ['spam', 'harassment', 'inappropriate', 'other', 'blocked']
+        && request.resource.data.createdAt == request.time;
     }
 
     match /posts/{postId} {
@@ -151,11 +209,12 @@ service cloud.firestore {
           && (after == before + 1 || after == before - 1);
       }
 
-      allow read: if true;
+      allow read: if signedIn();
 
       // Posts must start with no likes, saves or comments.
-      allow create: if signedIn()
+      allow create: if verifiedWriter()
         && request.resource.data.userId == request.auth.uid
+        && profileActive()
         && request.resource.data.get('likes', 0) == 0
         && request.resource.data.get('likedBy', []).size() == 0
         && request.resource.data.get('savedBy', []).size() == 0
@@ -184,10 +243,12 @@ service cloud.firestore {
         );
 
       match /comments/{commentId} {
-        allow read: if exists(/databases/$(database)/documents/posts/$(postId));
+        allow read: if signedIn()
+          && exists(/databases/$(database)/documents/posts/$(postId));
 
-        allow create: if signedIn()
+        allow create: if verifiedWriter()
           && request.resource.data.userId == request.auth.uid
+          && profileActive()
           && getAfter(/databases/$(database)/documents/posts/$(postId)).data.userId is string;
 
         // Authors can edit only the text and edit metadata.

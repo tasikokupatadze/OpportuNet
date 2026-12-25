@@ -50,13 +50,19 @@ async function askClaude(key, messages) {
   });
   if (response.stop_reason === "refusal") {
     const category = response.stop_details && response.stop_details.category;
-    throw new Error(`Claude declined the request (${category || "refusal"})`);
+    const error =
+        new Error(`Claude declined the request (${category || "refusal"})`);
+    error.refused = true;
+    throw error;
   }
-  return response.content
+  const text = response.content
       .filter((block) => block.type === "text")
       .map((block) => block.text)
       .join("")
       .trim();
+  // The app shows an empty reply as "Thinking..." forever.
+  if (!text) throw new Error(`Empty reply (${response.stop_reason})`);
+  return text;
 }
 
 module.exports = {MODEL, toClaudeRequest, askClaude};

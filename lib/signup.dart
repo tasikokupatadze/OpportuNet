@@ -1,12 +1,15 @@
 import 'notification_service.dart';
 import 'app_ui.dart';
 
-import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+
+/// Characters the email field accepts. A character missing here is dropped as
+/// the user types, which would register a different address: without "+",
+/// "nino+school@gmail.com" becomes "ninoschool@gmail.com".
+final kEmailCharacters = RegExp(r"[a-zA-Z0-9@.!#$%&'*+/=?^_`{|}~-]");
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -102,11 +105,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
     );
   }
 
-  Future<void> openLink(String link) async {
-    final url = Uri.parse(link);
-    await launchUrl(url, mode: LaunchMode.externalApplication);
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -175,9 +173,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     controller: signupemailctrl,
                     keyboardType: TextInputType.emailAddress,
                     inputFormatters: [
-                      FilteringTextInputFormatter.allow(
-                        RegExp(r'[a-zA-Z0-9@._-]'),
-                      ),
+                      FilteringTextInputFormatter.allow(kEmailCharacters),
                     ],
                     decoration: fieldDecoration(
                       label: context.l10n.email,
@@ -251,44 +247,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         _acceptedTerms = value ?? false;
                       });
                     },
-                    title: RichText(
-                      text: TextSpan(
-                        style: TextStyle(
-                          color: Theme.of(context).textTheme.bodyMedium?.color,
-                          fontSize: 13,
-                        ),
-                        children: [
-                          TextSpan(text: context.l10n.agreePrefix),
-                          TextSpan(
-                            text: context.l10n.terms,
-                            style: const TextStyle(
-                              color: brandBlueDark,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            recognizer: TapGestureRecognizer()
-                              ..onTap = () {
-                                openLink(
-                                  "https://docs.google.com/document/d/1mnCgKafSmjXpOZLhBrfHs9Dq5bXT9bx06oZ_BBjXV6k/edit?usp=sharing",
-                                );
-                              },
-                          ),
-                          TextSpan(text: context.l10n.and),
-                          TextSpan(
-                            text: context.l10n.privacyPolicy,
-                            style: const TextStyle(
-                              color: brandBlueDark,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            recognizer: TapGestureRecognizer()
-                              ..onTap = () {
-                                openLink(
-                                  "https://docs.google.com/document/d/1ZVM54y9rXpq_vEWOW-5cO6KEZH0koECwn-ivQEDhuaw/edit?usp=sharing",
-                                );
-                              },
-                          ),
-                        ],
-                      ),
-                    ),
+                    title: LegalText(prefix: context.l10n.agreePrefix),
                   ),
 
                   const SizedBox(height: 12),

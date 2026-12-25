@@ -15,12 +15,17 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'dart:async';
 
+import 'package:url_launcher/url_launcher.dart';
+
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import 'firebase_options.dart';
 import 'savedposts.dart';
 import 'authgate.dart';
+import 'delete_account.dart';
+import 'login.dart' show createUserDoc;
+import 'moderation.dart';
 import 'home_feed.dart';
 import 'community_feed.dart';
 import 'ai_chat.dart';
@@ -121,12 +126,22 @@ class _HomeScreenState extends State<HomeScreen> {
   final ScrollController scrollctrl = ScrollController();
 
   StreamSubscription<User?>? _authSub;
+  StreamSubscription<QuerySnapshot>? _blockedSub;
 
   @override
   void initState() {
     super.initState();
     final user = FirebaseAuth.instance.currentUser;
     uid = user!.uid;
+    var blockedLoaded = false;
+    _blockedSub = blockedUsersOf(uid).snapshots().listen((snapshot) {
+      blockedLoaded = true;
+      blockedUsers.value = {for (final doc in snapshot.docs) doc.id};
+    }, onError: (Object e) {
+      debugPrint('Blocked users not loaded: $e');
+      // Don't keep the list of whoever was signed in before.
+      if (!blockedLoaded) blockedUsers.value = {};
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) NotificationService.instance.openPending();
     });
@@ -151,14 +166,9 @@ class _HomeScreenState extends State<HomeScreen> {
       var doc = await docRef.get();
 
       if (!doc.exists) {
-        await docRef.set({
-          'name': '',
-          'surname': '',
-          'age': '',
-          'aboutMe': '',
-          'profileImage': '',
-          'role': 'user',
-        });
+        // Same defaults as sign-in, which may be creating it right now: a
+        // blank profile here would lose the name Apple only shares once.
+        await createUserDoc(user);
 
         doc = await docRef.get();
       }
@@ -201,6 +211,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final oldSurname = _surnamePrflctrl.text.trim();
 
     final newUsername = "$oldName $oldSurname".trim();
+    if (rejectBlockedLanguage(context, '$newUsername ${_abtMePrflctrl.text}')) {
+      return false;
+    }
 
     try {
       await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
@@ -254,6 +267,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _authSub?.cancel();
+    _blockedSub?.cancel();
     _abtMePrflctrl.dispose();
     _namePrflctrl.dispose();
     _surnamePrflctrl.dispose();
@@ -693,12 +707,39 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 Divider(height: 1, color: colors.outlineVariant),
                 ListTile(
+                  leading: const Icon(Icons.person_off_outlined),
+                  title: Text(context.l10n.blockedUsers),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const BlockedUsersScreen()),
+                  ),
+                ),
+                Divider(height: 1, color: colors.outlineVariant),
+                ListTile(
+                  leading: const Icon(Icons.privacy_tip_outlined),
+                  title: const LegalText(prefix: ''),
+                  onTap: () => launchUrl(privacyUri,
+                      mode: LaunchMode.externalApplication),
+                ),
+                Divider(height: 1, color: colors.outlineVariant),
+                ListTile(
                   leading: Icon(Icons.logout, color: colors.error),
                   title: Text(
                     context.l10n.logOut,
                     style: TextStyle(color: colors.error),
                   ),
                   onTap: _logOut,
+                ),
+                Divider(height: 1, color: colors.outlineVariant),
+                ListTile(
+                  leading:
+                      Icon(Icons.delete_forever_outlined, color: colors.error),
+                  title: Text(
+                    context.l10n.deleteAccount,
+                    style: TextStyle(color: colors.error),
+                  ),
+                  onTap: () => openDeleteAccount(context),
                 ),
               ],
             ),

@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:http/http.dart' as httpai;
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'app_ui.dart';
@@ -26,6 +27,9 @@ const _earlierChatId = '';
 String _chatIdOf(_Msg doc) =>
     (doc.data()['chatId'] as String?) ?? _earlierChatId;
 
+/// Stored when callAI answers 429: the student used up today's questions.
+const _limitReply = 'API Error 429';
+
 bool _isErrorReply(String reply) =>
     reply.startsWith('Error') || reply.startsWith('API Error');
 
@@ -45,6 +49,42 @@ String _chatTitle(List<_Msg> newestFirst) {
   return first.isEmpty ? 'New chat' : first.replaceAll(RegExp(r'\s+'), ' ');
 }
 
+/// Asks once per account before anything is sent to the AI provider.
+Future<bool> hasAiConsent(BuildContext context, String uid) async {
+  final prefs = await SharedPreferences.getInstance();
+  final key = 'ai_consent_$uid';
+  if (prefs.getBool(key) ?? false) return true;
+  if (!context.mounted) return false;
+  final allowed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: Text(context.l10n.aiConsentTitle),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(context.l10n.aiConsentBody),
+          const SizedBox(height: 12),
+          const LegalText(prefix: ''),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(context.l10n.notNow),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(context.l10n.allow),
+        ),
+      ],
+    ),
+  );
+  if (allowed != true) return false;
+  await prefs.setBool(key, true);
+  return true;
+}
+
 class AiChat extends StatefulWidget {
   final String uid;
   const AiChat({super.key, required this.uid});
@@ -55,6 +95,7 @@ class AiChat extends StatefulWidget {
 
 class _AiChatState extends State<AiChat> {
   final _input = TextEditingController();
+  bool _checkingConsent = false;
   late Stream<QuerySnapshot<Map<String, dynamic>>> _stream;
   late String _chatId = _newChatId();
 
@@ -168,7 +209,13 @@ class _AiChatState extends State<AiChat> {
 
   Future<void> _send([String? preset]) async {
     final text = (preset ?? _input.text).trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || _checkingConsent) return;
+    _checkingConsent = true; // A second tap must not send this twice.
+    try {
+      if (!await hasAiConsent(context, widget.uid)) return;
+    } finally {
+      _checkingConsent = false;
+    }
     final chatId = _chatId; // the user may switch chats while we wait
     _input.clear();
 
@@ -639,7 +686,9 @@ class _MessagePair extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
             child: Text(
-              context.l10n.noAnswer,
+              aiResponse == _limitReply
+                  ? context.l10n.aiDailyLimit
+                  : context.l10n.noAnswer,
               style: TextStyle(color: colors.error),
             ),
           )

@@ -129,6 +129,18 @@ abstract class AppLocalizations {
   /// **'Academic calendar'**
   String get academicCalendar;
 
+  /// No description provided for @resendVerification.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the email again'**
+  String get resendVerification;
+
+  /// No description provided for @verificationSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Email sent. Check your inbox, and your spam folder too.'**
+  String get verificationSent;
+
   /// No description provided for @tryAgain.
   ///
   /// In en, this message translates to:
@@ -212,6 +224,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Log out'**
   String get logOut;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes your profile, photo, posts, comments, likes, saved opportunities and AI chats. Replies other students left on your posts are deleted too.'**
+  String get deleteAccountBody;
+
+  /// No description provided for @deleteAccountPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password to confirm it\'s you.'**
+  String get deleteAccountPassword;
+
+  /// No description provided for @deleteAccountGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll confirm with your Google account.'**
+  String get deleteAccountGoogle;
+
+  /// No description provided for @deleteAccountOtherGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s a different Google account. Choose the one you use for OpportuNet.'**
+  String get deleteAccountOtherGoogle;
+
+  /// No description provided for @deleteAccountConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get deleteAccountConfirmTitle;
+
+  /// No description provided for @deleteAccountConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This can\'t be undone.'**
+  String get deleteAccountConfirmBody;
+
+  /// No description provided for @deleteAccountButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete forever'**
+  String get deleteAccountButton;
+
+  /// No description provided for @accountDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account was deleted.'**
+  String get accountDeleted;
+
+  /// No description provided for @deleteAccountFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account isn\'t fully deleted yet. Check your connection and try again.'**
+  String get deleteAccountFailed;
 
   /// No description provided for @leaveAccount.
   ///
@@ -704,6 +776,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t get an answer. Check your connection and ask again.'**
   String get noAnswer;
+
+  /// No description provided for @aiDailyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve used all of today\'s AI questions. Please come back tomorrow.'**
+  String get aiDailyLimit;
 
   /// No description provided for @starterSummer.
   ///
@@ -2144,6 +2222,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Found on OpportuNet: {url}'**
   String shareFoundOn(String url);
+
+  /// No description provided for @report.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get report;
+
+  /// No description provided for @reportReasonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why are you reporting this?'**
+  String get reportReasonTitle;
+
+  /// No description provided for @reasonSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'Spam or scam'**
+  String get reasonSpam;
+
+  /// No description provided for @reasonHarassment.
+  ///
+  /// In en, this message translates to:
+  /// **'Bullying or harassment'**
+  String get reasonHarassment;
+
+  /// No description provided for @reasonInappropriate.
+  ///
+  /// In en, this message translates to:
+  /// **'Inappropriate content'**
+  String get reasonInappropriate;
+
+  /// No description provided for @reasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get reasonOther;
+
+  /// No description provided for @reasonBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Author was blocked'**
+  String get reasonBlocked;
+
+  /// No description provided for @reportSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks. Our team will review this report.'**
+  String get reportSent;
+
+  /// No description provided for @reportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send the report. Check your connection and try again.'**
+  String get reportFailed;
+
+  /// No description provided for @blockUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Block user'**
+  String get blockUser;
+
+  /// No description provided for @unblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get unblock;
+
+  /// No description provided for @blockUserBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You won\'t see this person\'s posts, comments or alerts, and our team will be told. You can unblock them in your profile settings.'**
+  String get blockUserBody;
+
+  /// No description provided for @block.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get block;
+
+  /// No description provided for @userBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'User blocked'**
+  String get userBlocked;
+
+  /// No description provided for @blockFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update your blocked users. Check your connection and try again.'**
+  String get blockFailed;
+
+  /// No description provided for @blockedUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked users'**
+  String get blockedUsers;
+
+  /// No description provided for @noBlockedUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t blocked anyone.'**
+  String get noBlockedUsers;
+
+  /// No description provided for @reports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get reports;
+
+  /// No description provided for @noReports.
+  ///
+  /// In en, this message translates to:
+  /// **'No open reports.'**
+  String get noReports;
+
+  /// No description provided for @reportedContentGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This content was already deleted.'**
+  String get reportedContentGone;
+
+  /// No description provided for @dismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get dismiss;
+
+  /// No description provided for @contentNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'This contains language that isn\'t allowed on OpportuNet. Please change it and try again.'**
+  String get contentNotAllowed;
+
+  /// No description provided for @continueWithApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Apple'**
+  String get continueWithApple;
+
+  /// No description provided for @appleFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign in with Apple. Please try again.'**
+  String get appleFailed;
+
+  /// No description provided for @appleEmailInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'This email already has an OpportuNet account. Log in with your password or Google instead.'**
+  String get appleEmailInUse;
+
+  /// No description provided for @deleteAccountApple.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll confirm with your Apple ID.'**
+  String get deleteAccountApple;
+
+  /// No description provided for @appleCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple sign-in was cancelled.'**
+  String get appleCancelled;
+
+  /// No description provided for @continueAgreePrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'By continuing, you agree to the '**
+  String get continueAgreePrefix;
+
+  /// No description provided for @aiConsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you use Ask AI'**
+  String get aiConsentTitle;
+
+  /// No description provided for @aiConsentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To answer you, OpportuNet sends your question, recent messages from this chat, and the age and interests in your profile to Anthropic, the company that makes the Claude AI model. Please don\'t share anything you want to keep private.'**
+  String get aiConsentBody;
+
+  /// No description provided for @allow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get allow;
+
+  /// No description provided for @notNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notNow;
 }
 
 class _AppLocalizationsDelegate

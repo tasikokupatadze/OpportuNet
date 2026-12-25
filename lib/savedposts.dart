@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'app_ui.dart';
 import 'community_feed.dart';
+import 'moderation.dart';
 
 class SavedPostsScreen extends StatefulWidget {
   final String currentUserId;
@@ -19,6 +20,15 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
     super.initState();
     _connect();
     _loadRole();
+    blockedUsers.addListener(_onBlockedChanged);
+  }
+
+  void _onBlockedChanged() => setState(() {});
+
+  @override
+  void dispose() {
+    blockedUsers.removeListener(_onBlockedChanged);
+    super.dispose();
   }
 
   void _connect() {
@@ -59,7 +69,11 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
               if (!snapshot.hasData) {
                 return const Center(child: CircularProgressIndicator());
               }
-              final posts = snapshot.data!.docs;
+              final posts = [
+                for (final d in snapshot.data!.docs)
+                  if (!blockedUsers.value.contains((d.data() as Map)['userId']))
+                    d,
+              ];
               if (posts.isEmpty) {
                 return Center(
                   child: Padding(

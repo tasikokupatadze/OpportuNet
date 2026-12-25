@@ -101,6 +101,28 @@ Future<AuthCredential?> _nativeGoogleCredential() async {
   }
 }
 
+/// Asks [user] to prove who they are again before a sensitive step: with
+/// [password] when given, otherwise with their Google account.
+Future<void> reauthenticate(User user, {String? password}) async {
+  if (password != null) {
+    await user.reauthenticateWithCredential(EmailAuthProvider.credential(
+      email: user.email ?? '',
+      password: password,
+    ));
+    return;
+  }
+  if (kIsWeb) {
+    await user.reauthenticateWithPopup(GoogleAuthProvider());
+    return;
+  }
+  final credential = await _nativeGoogleCredential();
+  if (credential == null) {
+    await user.reauthenticateWithProvider(GoogleAuthProvider());
+  } else {
+    await user.reauthenticateWithCredential(credential);
+  }
+}
+
 Future<UserCredential?> signInWithEmailAutoLink(
   String email,
   String password,
@@ -168,6 +190,17 @@ Future<UserCredential?> handleGoogleAutoLink() async {
   }
 }
 
+/// Apple's own sheet on iOS; also creates the profile on first sign-in.
+Future<void> signInWithApple() async {
+  final credential = await FirebaseAuth.instance.signInWithProvider(
+    AppleAuthProvider()
+      ..addScope('email')
+      ..addScope('name'),
+  );
+  final user = credential.user;
+  if (user != null) await createUserDoc(user);
+}
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -179,7 +212,8 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isPswrdHidden = true;
   bool _isSigningIn = false;
   bool _isGoogleSigningIn = false;
-  bool get _isBusy => _isSigningIn || _isGoogleSigningIn;
+  bool _isAppleSigningIn = false;
+  bool get _isBusy => _isSigningIn || _isGoogleSigningIn || _isAppleSigningIn;
 
   final TextEditingController loginemailctrl = TextEditingController();
   final TextEditingController loginpswrdctrl = TextEditingController();
@@ -438,6 +472,68 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   const SizedBox(height: 20),
 
+                  // APPLE SIGN-IN
+                  if (!kIsWeb &&
+                      defaultTargetPlatform == TargetPlatform.iOS) ...[
+                    SizedBox(
+                      height: 52,
+                      child: FilledButton.icon(
+                        onPressed: _isBusy
+                            ? null
+                            : () async {
+                                setState(() => _isAppleSigningIn = true);
+                                try {
+                                  await signInWithApple();
+                                } catch (e) {
+                                  debugPrint('APPLE SIGN-IN: $e');
+                                  if (!context.mounted ||
+                                      e is FirebaseAuthException &&
+                                          e.code == 'canceled') {
+                                    return;
+                                  }
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                        content: Text(
+                                      e is FirebaseAuthException &&
+                                              e.code ==
+                                                  'account-exists-with-different-credential'
+                                          ? context.l10n.appleEmailInUse
+                                          : context.l10n.appleFailed,
+                                    )),
+                                  );
+                                } finally {
+                                  if (mounted) {
+                                    setState(() => _isAppleSigningIn = false);
+                                  }
+                                }
+                              },
+                        icon: const Icon(Icons.apple, size: 24),
+                        label: _isAppleSigningIn
+                            ? const BusyIndicator()
+                            : Text(context.l10n.continueWithApple),
+                        // Apple allows its button in black or white only.
+                        style: FilledButton.styleFrom(
+                          backgroundColor:
+                              Theme.of(context).brightness == Brightness.dark
+                                  ? Colors.white
+                                  : Colors.black,
+                          foregroundColor:
+                              Theme.of(context).brightness == Brightness.dark
+                                  ? Colors.black
+                                  : Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          textStyle: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+
                   // GOOGLE SIGN-IN
                   SizedBox(
                     height: 52,
@@ -516,6 +612,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ),
+                  ),
+
+                  const SizedBox(height: 16),
+                  Center(
+                    child: LegalText(prefix: context.l10n.continueAgreePrefix),
                   ),
 
                   const SizedBox(height: 20),

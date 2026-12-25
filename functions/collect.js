@@ -78,7 +78,14 @@ async function collect(key) {
 
         fresh++;
         const text = `${item.title}\n\n${item.text}\n\nSource: ${url}`;
-        const draft = await draftFromText(key, text, today);
+        let draft = null;
+        try {
+          draft = await draftFromText(key, text, today);
+        } catch (err) {
+          // A refused article is stored as skipped below. Otherwise it would
+          // block every later article from this source, every day.
+          if (!err.refused) throw err;
+        }
         const isListing = draft && draft.title && draft.category;
         if (!isListing) skipped++;
         else queued++;

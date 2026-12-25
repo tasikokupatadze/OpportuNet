@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_ui.dart';
+import 'moderation.dart';
 import 'notifications_screen.dart';
 
 class NotificationBell extends StatelessWidget {
@@ -37,6 +38,15 @@ class _UnreadBellState extends State<_UnreadBell> {
   void initState() {
     super.initState();
     _connect();
+    blockedUsers.addListener(_onBlockedChanged);
+  }
+
+  void _onBlockedChanged() => setState(() {});
+
+  @override
+  void dispose() {
+    blockedUsers.removeListener(_onBlockedChanged);
+    super.dispose();
   }
 
   void _connect() {

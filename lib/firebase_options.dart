@@ -66,10 +66,12 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyAs81aVHlzMAciYLWH8_auxfp6T0vx47rs',
-    appId: '1:150055874798:ios:45ad0d35849855cb1203ff',
+    appId: '1:150055874798:ios:c88e8b48aa15085d1203ff',
     messagingSenderId: '150055874798',
     projectId: 'opportunet-bd7b8',
     storageBucket: 'opportunet-bd7b8.firebasestorage.app',
-    iosBundleId: 'com.example.helloWorld',
+    iosClientId:
+        '150055874798-tvn19ig0r97l1pf8hes2o15o0f60s26c.apps.googleusercontent.com',
+    iosBundleId: 'com.opportunet.app',
   );
 }

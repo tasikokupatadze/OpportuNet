@@ -26,6 +26,13 @@ class AppLocalizationsKa extends AppLocalizations {
   String get academicCalendar => 'აკადემიური კალენდარი';
 
   @override
+  String get resendVerification => 'წერილის ხელახლა გაგზავნა';
+
+  @override
+  String get verificationSent =>
+      'წერილი გაიგზავნა. შეამოწმეთ ინბოქსი და სპამის საქაღალდეც.';
+
+  @override
   String get tryAgain => 'სცადეთ თავიდან';
 
   @override
@@ -68,6 +75,39 @@ class AppLocalizationsKa extends AppLocalizations {
 
   @override
   String get logOut => 'გასვლა';
+
+  @override
+  String get deleteAccount => 'ანგარიშის წაშლა';
+
+  @override
+  String get deleteAccountBody =>
+      'სამუდამოდ წაიშლება თქვენი პროფილი, ფოტო, პოსტები, კომენტარები, მოწონებები, შენახული შესაძლებლობები და AI-სთან მიმოწერა. ასევე წაიშლება სხვა მოსწავლეების კომენტარები თქვენს პოსტებზე.';
+
+  @override
+  String get deleteAccountPassword => 'დასადასტურებლად შეიყვანეთ პაროლი.';
+
+  @override
+  String get deleteAccountGoogle => 'დადასტურება Google-ის ანგარიშით მოხდება.';
+
+  @override
+  String get deleteAccountOtherGoogle =>
+      'ეს სხვა Google-ის ანგარიშია. აირჩიეთ ის, რომლითაც OpportuNet-ს იყენებთ.';
+
+  @override
+  String get deleteAccountConfirmTitle => 'წავშალოთ ანგარიში?';
+
+  @override
+  String get deleteAccountConfirmBody => 'ამ მოქმედებას ვერ გააუქმებთ.';
+
+  @override
+  String get deleteAccountButton => 'სამუდამოდ წაშლა';
+
+  @override
+  String get accountDeleted => 'თქვენი ანგარიში წაიშალა.';
+
+  @override
+  String get deleteAccountFailed =>
+      'ანგარიში ჯერ ბოლომდე არ წაშლილა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან.';
 
   @override
   String get leaveAccount => 'ანგარიშიდან გასვლა';
@@ -319,6 +359,10 @@ class AppLocalizationsKa extends AppLocalizations {
   @override
   String get noAnswer =>
       'პასუხი ვერ მივიღეთ. შეამოწმეთ ინტერნეტი და იკითხეთ თავიდან.';
+
+  @override
+  String get aiDailyLimit =>
+      'დღევანდელი შეკითხვების ლიმიტი ამოიწურა. სცადეთ ხვალ.';
 
   @override
   String get starterSummer =>
@@ -1121,4 +1165,106 @@ class AppLocalizationsKa extends AppLocalizations {
   String shareFoundOn(String url) {
     return 'ნაპოვნია OpportuNet-ში: $url';
   }
+
+  @override
+  String get report => 'გასაჩივრება';
+
+  @override
+  String get reportReasonTitle => 'რატომ ასაჩივრებთ?';
+
+  @override
+  String get reasonSpam => 'სპამი ან თაღლითობა';
+
+  @override
+  String get reasonHarassment => 'ბულინგი ან შევიწროება';
+
+  @override
+  String get reasonInappropriate => 'შეუფერებელი შინაარსი';
+
+  @override
+  String get reasonOther => 'სხვა მიზეზი';
+
+  @override
+  String get reasonBlocked => 'ავტორი დაბლოკეს';
+
+  @override
+  String get reportSent => 'გმადლობთ. ჩვენი გუნდი საჩივარს განიხილავს.';
+
+  @override
+  String get reportFailed =>
+      'საჩივარი ვერ გაიგზავნა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან.';
+
+  @override
+  String get blockUser => 'მომხმარებლის დაბლოკვა';
+
+  @override
+  String get unblock => 'განბლოკვა';
+
+  @override
+  String get blockUserBody =>
+      'ამ ადამიანის პოსტებს, კომენტარებსა და შეტყობინებებს ვეღარ ნახავთ და ამის შესახებ ჩვენს გუნდსაც ეცნობება. განბლოკვა პროფილის პარამეტრებიდან შეგიძლიათ.';
+
+  @override
+  String get block => 'დაბლოკვა';
+
+  @override
+  String get userBlocked => 'მომხმარებელი დაიბლოკა';
+
+  @override
+  String get blockFailed =>
+      'დაბლოკილების სია ვერ განახლდა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან.';
+
+  @override
+  String get blockedUsers => 'დაბლოკილი მომხმარებლები';
+
+  @override
+  String get noBlockedUsers => 'არავინ დაგიბლოკავთ.';
+
+  @override
+  String get reports => 'საჩივრები';
+
+  @override
+  String get noReports => 'ახალი საჩივრები არ არის.';
+
+  @override
+  String get reportedContentGone => 'ეს შინაარსი უკვე წაშლილია.';
+
+  @override
+  String get dismiss => 'უარყოფა';
+
+  @override
+  String get contentNotAllowed =>
+      'ტექსტი შეიცავს სიტყვებს, რომლებიც OpportuNet-ზე დაუშვებელია. შეცვალეთ და სცადეთ თავიდან.';
+
+  @override
+  String get continueWithApple => 'Apple-ით გაგრძელება';
+
+  @override
+  String get appleFailed => 'Apple-ით შესვლა ვერ მოხერხდა. სცადეთ თავიდან.';
+
+  @override
+  String get appleEmailInUse =>
+      'ამ ელფოსტით OpportuNet-ის ანგარიში უკვე არსებობს. შედით პაროლით ან Google-ით.';
+
+  @override
+  String get deleteAccountApple => 'დადასტურება Apple ID-ით მოხდება.';
+
+  @override
+  String get appleCancelled => 'Apple-ით შესვლა გაუქმდა.';
+
+  @override
+  String get continueAgreePrefix => 'გაგრძელებით ეთანხმებით ';
+
+  @override
+  String get aiConsentTitle => 'სანამ AI-ს ჰკითხავთ';
+
+  @override
+  String get aiConsentBody =>
+      'პასუხის მისაღებად OpportuNet თქვენს კითხვას, ამ ჩატის ბოლო შეტყობინებებსა და პროფილში მითითებულ ასაკსა და ინტერესებს უგზავნის Anthropic-ს, AI მოდელ Claude-ის შემქმნელ კომპანიას. ნუ გააზიარებთ ინფორმაციას, რომლის გასაჯაროებაც არ გსურთ.';
+
+  @override
+  String get allow => 'თანხმობა';
+
+  @override
+  String get notNow => 'ახლა არა';
 }
