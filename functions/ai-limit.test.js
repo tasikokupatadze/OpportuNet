@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {ServerResponse} = require("node:http");
 const {getAuth} = require("firebase-admin/auth");
-const {USER_DAILY_LIMIT, TOTAL_DAILY_LIMIT, takeAiTurn} =
+const {USER_DAILY_LIMIT, TOTAL_DAILY_LIMIT, TOTAL_SHARDS, takeAiTurn} =
     require("./ai-limit");
 
 /**
@@ -11,12 +11,17 @@ const {USER_DAILY_LIMIT, TOTAL_DAILY_LIMIT, takeAiTurn} =
  */
 function fakeDb() {
   const docs = new Map();
+  const writes = new Map();
   return {
     docs,
+    writes,
     collection: (name) => ({doc: (id) => `${name}/${id}`}),
     runTransaction: (work) => work({
       get: async (ref) => ({get: (key) => (docs.get(ref) || {})[key]}),
-      set: (ref, data) => docs.set(ref, data),
+      set: (ref, data) => {
+        docs.set(ref, data);
+        writes.set(ref, (writes.get(ref) || 0) + 1);
+      },
     }),
   };
 }
@@ -30,7 +35,9 @@ test("a user is stopped at the daily limit and starts again next day",
       assert.equal(await takeAiTurn(db, "a", "2026-12-23"), false);
       assert.equal(await takeAiTurn(db, "b", "2026-12-23"), true);
       assert.equal(await takeAiTurn(db, "a", "2026-12-24"), true);
-      assert.equal(db.docs.get("aiUsage/total").count, 1);
+      const today = [...db.docs.entries()].filter(([ref, doc]) =>
+        ref.startsWith("aiUsage/total_") && doc.day === "2026-12-24");
+      assert.equal(today.reduce((sum, [, doc]) => sum + doc.count, 0), 1);
     });
 
 test("many accounts together cannot pass the app-wide limit", async () => {
@@ -40,6 +47,30 @@ test("many accounts together cannot pass the app-wide limit", async () => {
     if (await takeAiTurn(db, `user${i}`, "2026-12-23")) allowed++;
   }
   assert.equal(allowed, TOTAL_DAILY_LIMIT);
+});
+
+test("requests from different students write different documents",
+    async () => {
+      const db = fakeDb();
+      const requests = TOTAL_SHARDS * 4;
+      for (let i = 0; i < requests; i++) {
+        await takeAiTurn(db, `user${i}`, "2026-12-23",
+            () => i / requests);
+      }
+      // Apart from each student's own document, no document is written by
+      // every request, so parallel requests do not all collide.
+      const shared = [...db.writes.entries()]
+          .filter(([ref]) => !ref.startsWith("aiUsage/user_"));
+      assert.equal(shared.length, TOTAL_SHARDS);
+      for (const [, count] of shared) assert.equal(count, 4);
+    });
+
+test("a full shard sends the request to one with room", async () => {
+  const db = fakeDb();
+  db.docs.set("aiUsage/total_0",
+      {day: "2026-12-23", count: TOTAL_DAILY_LIMIT / TOTAL_SHARDS});
+  assert.equal(await takeAiTurn(db, "a", "2026-12-23", () => 0), true);
+  assert.equal(db.docs.get("aiUsage/total_1").count, 1);
 });
 
 test("callAI answers 429 without a paid request once the limit is used",
