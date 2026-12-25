@@ -3,6 +3,9 @@
 // same semantics as the real one, so tests cannot pass on fake behaviour.
 const DELETE = Symbol('delete');
 
+// Keys that would reach Object.prototype instead of the document.
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 const isMap = (value) => value !== null && typeof value === 'object' &&
   [Object.prototype, null].includes(Object.getPrototypeOf(value));
 
@@ -16,6 +19,7 @@ function clone(value) {
 // Sets [value] at the dotted [path] inside [target], creating maps on the way.
 function setPath(target, path, value) {
   const keys = path.split('.');
+  if (keys.some((key) => UNSAFE_KEYS.has(key))) throw new Error(`Unsafe field path: ${path}`);
   let node = target;
   for (const key of keys.slice(0, -1)) {
     if (!isMap(node[key])) node[key] = {};
@@ -29,6 +33,7 @@ function setPath(target, path, value) {
 // set(..., {merge: true}): nested maps are merged, not replaced.
 function deepMerge(target, patch) {
   for (const [key, value] of Object.entries(patch)) {
+    if (UNSAFE_KEYS.has(key)) throw new Error(`Unsafe field name: ${key}`);
     if (value === DELETE) delete target[key];
     else if (isMap(value) && isMap(target[key])) deepMerge(target[key], value);
     else target[key] = clone(value);
