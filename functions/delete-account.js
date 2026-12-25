@@ -160,6 +160,7 @@ async function deleteAccountData({db, auth, bucket}, uid) {
   }
 
   await db.collection("aiUsage").doc(`user_${uid}`).delete();
+  await db.collection("_notificationDelivery").doc(`author_${uid}`).delete();
   await bucket.file(`profile_images/${uid}.jpg`)
       .delete({ignoreNotFound: true});
   await db.recursiveDelete(user);

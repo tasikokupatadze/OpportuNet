@@ -27,7 +27,8 @@ class ActivityDetailsScreen extends StatelessWidget {
     // Links saved without a scheme ("example.org") can't be launched.
     if (!text.contains('://')) text = 'https://$text';
     final url = Uri.tryParse(text);
-    if (url == null) return;
+    // Listings can start as drafts from outside feeds: web pages only.
+    if (url == null || !const {'https', 'http'}.contains(url.scheme)) return;
     // Don't gate on canLaunchUrl: it reports false on Android 11+ when the
     // browser isn't visible to the app, even though launching works.
     await launchUrl(url, mode: LaunchMode.externalApplication);

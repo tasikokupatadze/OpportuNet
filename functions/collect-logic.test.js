@@ -67,3 +67,24 @@ test("htmlToText decodes each entity once", () => {
   assert.strictEqual(htmlToText("Women&#x2019;s&nbsp;fund &copy;"),
       "Women\u2019s fund &copy;");
 });
+
+test("a hostile feed cannot stall the collector", () => {
+  const start = Date.now();
+  const size = 2 * 1024 * 1024; // The most collect.js downloads.
+  const fill = (text) => text.repeat(Math.ceil(size / text.length));
+  const item = (body) => `<item><link>https://a.org</link>${body}</item>`;
+  for (const junk of ["<item>", "<item ", "<script", "<script>", "<title>",
+    "<title><![CDATA[", "<"]) {
+    parseFeed(fill(junk));
+    parseFeed(item(fill(junk)));
+  }
+  // Took minutes before the limits.
+  assert.ok(Date.now() - start < 20000);
+});
+
+test("reads items whose text changes length in lower case", () => {
+  const xml = "<ITEM><title>İİİ camp</title><link>https://a.org/1</link>" +
+    "</ITEM><item><title>Second</title><link>https://a.org/2</link></item>";
+  assert.deepEqual(parseFeed(xml).map((i) => [i.title, i.link]),
+      [["İİİ camp", "https://a.org/1"], ["Second", "https://a.org/2"]]);
+});

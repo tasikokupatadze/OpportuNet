@@ -40,6 +40,9 @@
      { "source": "notification-functions", "codebase": "opportunet-notifications" }
   ],
   
+  "storage": {
+    "rules": "storage.rules"
+  },
   "firestore": {
     "database": "(default)",
     "location": "eur3",

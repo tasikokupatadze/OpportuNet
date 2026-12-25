@@ -1,5 +1,10 @@
 const crypto = require("crypto");
 
+// Feeds are outside input. These limits, and patterns that never scan past
+// the next "<", keep a broken or hostile one from using up the whole run.
+const MAX_ITEMS = 50;
+const MAX_ITEM_CHARS = 100000;
+
 /**
  * Text inside the first <tag>...</tag> of [xml], CDATA unwrapped.
  * @param {string} xml An item's XML.
@@ -8,7 +13,7 @@ const crypto = require("crypto");
  */
 function tagText(xml, tag) {
   const name = tag.replace(":", "\\:");
-  const match = new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, "i")
+  const match = new RegExp(`<${name}(?:\\s[^<>]*)?>([\\s\\S]*?)</${name}>`, "i")
       .exec(xml);
   if (!match) return "";
   return match[1].replace(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/, "$1").trim();
@@ -47,9 +52,9 @@ function decodeEntity(entity, body) {
  */
 function htmlToText(html) {
   return String(html || "")
-      .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
+      .replace(/<(script|style)\b[^<>]*>[\s\S]*?<\/\1>/gi, " ")
       .replace(/<br\s*\/?>|<\/(p|div|li|h\d)>/gi, "\n")
-      .replace(/<[^>]+>/g, " ")
+      .replace(/<[^<>]+>/g, " ")
       // One pass, so "&amp;#60;" becomes the text "&#60;", not "<".
       .replace(/&(#\d+|#x[\da-f]+|[a-z]+);/gi, decodeEntity)
       .replace(/[ \t]+/g, " ")
@@ -58,17 +63,35 @@ function htmlToText(html) {
 }
 
 /**
+ * The <item> or <entry> elements of a feed, each cut to a sane length.
+ * @param {string} xml The feed.
+ * @return {Array<string>} Their XML.
+ */
+function itemBlocks(xml) {
+  const open = /<(item|entry)(?:\s[^<>]*)?>/gi;
+  const blocks = [];
+  let start;
+  while (blocks.length < MAX_ITEMS && (start = open.exec(xml))) {
+    const close = new RegExp(`</${start[1]}>`, "gi");
+    close.lastIndex = open.lastIndex;
+    const end = close.exec(xml);
+    if (!end) break;
+    blocks.push(xml.slice(start.index, end.index).slice(0, MAX_ITEM_CHARS));
+    open.lastIndex = close.lastIndex;
+  }
+  return blocks;
+}
+
+/**
  * Items of an RSS 2.0 or Atom feed (WordPress /feed URLs are RSS 2.0).
  * @param {string} xml The feed.
  * @return {Array<object>} {title, link, text, published (ms or null)}.
  */
 function parseFeed(xml) {
-  const blocks = String(xml || "")
-      .match(/<(item|entry)(?:\s[^>]*)?>[\s\S]*?<\/\1>/gi) || [];
-  return blocks.map((block) => {
+  return itemBlocks(String(xml || "")).map((block) => {
     let link = htmlToText(tagText(block, "link"));
     if (!link) {
-      const href = /<link\b[^>]*\bhref="([^"]+)"/i.exec(block);
+      const href = /<link\b[^<>]*\bhref="([^"]+)"/i.exec(block);
       link = href ? href[1] : "";
     }
     const body = tagText(block, "content:encoded") ||
