@@ -101,6 +101,28 @@ Future<AuthCredential?> _nativeGoogleCredential() async {
   }
 }
 
+/// Asks [user] to prove who they are again before a sensitive step: with
+/// [password] when given, otherwise with their Google account.
+Future<void> reauthenticate(User user, {String? password}) async {
+  if (password != null) {
+    await user.reauthenticateWithCredential(EmailAuthProvider.credential(
+      email: user.email ?? '',
+      password: password,
+    ));
+    return;
+  }
+  if (kIsWeb) {
+    await user.reauthenticateWithPopup(GoogleAuthProvider());
+    return;
+  }
+  final credential = await _nativeGoogleCredential();
+  if (credential == null) {
+    await user.reauthenticateWithProvider(GoogleAuthProvider());
+  } else {
+    await user.reauthenticateWithCredential(credential);
+  }
+}
+
 Future<UserCredential?> signInWithEmailAutoLink(
   String email,
   String password,

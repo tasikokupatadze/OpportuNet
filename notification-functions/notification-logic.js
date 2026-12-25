@@ -144,6 +144,16 @@ function invalidRegistration(code) {
     code === 'messaging/invalid-registration-token';
 }
 
+/**
+ * Failures that sending again cannot fix. The device is kept, not deleted:
+ * FCM also reports invalid-argument when the message itself is wrong.
+ */
+function undeliverable(code) {
+  return code === 'messaging/invalid-argument' ||
+    code === 'messaging/mismatched-credential' ||
+    code === 'messaging/third-party-auth-error';
+}
+
 function leaseState(data, nowMillis) {
   if (data?.done === true) return 'done';
   const until = data?.leaseUntil?.toMillis?.() ?? 0;
@@ -151,5 +161,5 @@ function leaseState(data, nowMillis) {
 }
 
 module.exports = { compactText, sourceNotification, stableNotificationId, isAlreadyExists,
-  appLink, messageFor, deviceCandidate, invalidRegistration, leaseState,
+  appLink, messageFor, deviceCandidate, invalidRegistration, undeliverable, leaseState,
   langOf, pushText, groupByLang };

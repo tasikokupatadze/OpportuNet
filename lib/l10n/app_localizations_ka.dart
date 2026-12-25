@@ -26,6 +26,13 @@ class AppLocalizationsKa extends AppLocalizations {
   String get academicCalendar => 'აკადემიური კალენდარი';
 
   @override
+  String get resendVerification => 'წერილის ხელახლა გაგზავნა';
+
+  @override
+  String get verificationSent =>
+      'წერილი გაიგზავნა. შეამოწმეთ ინბოქსი და სპამის საქაღალდეც.';
+
+  @override
   String get tryAgain => 'სცადეთ თავიდან';
 
   @override
@@ -68,6 +75,39 @@ class AppLocalizationsKa extends AppLocalizations {
 
   @override
   String get logOut => 'გასვლა';
+
+  @override
+  String get deleteAccount => 'ანგარიშის წაშლა';
+
+  @override
+  String get deleteAccountBody =>
+      'სამუდამოდ წაიშლება თქვენი პროფილი, ფოტო, პოსტები, კომენტარები, მოწონებები, შენახული შესაძლებლობები და AI-სთან მიმოწერა. ასევე წაიშლება სხვა მოსწავლეების კომენტარები თქვენს პოსტებზე.';
+
+  @override
+  String get deleteAccountPassword => 'დასადასტურებლად შეიყვანეთ პაროლი.';
+
+  @override
+  String get deleteAccountGoogle => 'დადასტურება Google-ის ანგარიშით მოხდება.';
+
+  @override
+  String get deleteAccountOtherGoogle =>
+      'ეს სხვა Google-ის ანგარიშია. აირჩიეთ ის, რომლითაც OpportuNet-ს იყენებთ.';
+
+  @override
+  String get deleteAccountConfirmTitle => 'წავშალოთ ანგარიში?';
+
+  @override
+  String get deleteAccountConfirmBody => 'ამ მოქმედებას ვერ გააუქმებთ.';
+
+  @override
+  String get deleteAccountButton => 'სამუდამოდ წაშლა';
+
+  @override
+  String get accountDeleted => 'თქვენი ანგარიში წაიშალა.';
+
+  @override
+  String get deleteAccountFailed =>
+      'ანგარიში ჯერ ბოლომდე არ წაშლილა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან.';
 
   @override
   String get leaveAccount => 'ანგარიშიდან გასვლა';
@@ -319,6 +359,10 @@ class AppLocalizationsKa extends AppLocalizations {
   @override
   String get noAnswer =>
       'პასუხი ვერ მივიღეთ. შეამოწმეთ ინტერნეტი და იკითხეთ თავიდან.';
+
+  @override
+  String get aiDailyLimit =>
+      'დღევანდელი შეკითხვების ლიმიტი ამოიწურა. სცადეთ ხვალ.';
 
   @override
   String get starterSummer =>
@@ -1193,20 +1237,6 @@ class AppLocalizationsKa extends AppLocalizations {
       'ტექსტი შეიცავს სიტყვებს, რომლებიც OpportuNet-ზე დაუშვებელია. შეცვალეთ და სცადეთ თავიდან.';
 
   @override
-  String get deleteAccount => 'ანგარიშის წაშლა';
-
-  @override
-  String get deleteAccountBody =>
-      'სამუდამოდ წაიშლება თქვენი პროფილი, პოსტები, კომენტარები, AI ჩატები და შენახული მასალა. ამის დაბრუნება შეუძლებელია.';
-
-  @override
-  String get accountDeleted => 'თქვენი ანგარიში წაიშალა.';
-
-  @override
-  String get deleteAccountFailed =>
-      'ანგარიშის წაშლა ვერ დასრულდა. შეამოწმეთ ინტერნეტი და სცადეთ თავიდან.';
-
-  @override
   String get continueWithApple => 'Apple-ით გაგრძელება';
 
   @override
@@ -1215,6 +1245,12 @@ class AppLocalizationsKa extends AppLocalizations {
   @override
   String get appleEmailInUse =>
       'ამ ელფოსტით OpportuNet-ის ანგარიში უკვე არსებობს. შედით პაროლით ან Google-ით.';
+
+  @override
+  String get deleteAccountApple => 'დადასტურება Apple ID-ით მოხდება.';
+
+  @override
+  String get appleCancelled => 'Apple-ით შესვლა გაუქმდა.';
 
   @override
   String get continueAgreePrefix => 'გაგრძელებით ეთანხმებით ';

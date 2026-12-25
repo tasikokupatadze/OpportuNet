@@ -739,7 +739,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     context.l10n.deleteAccount,
                     style: TextStyle(color: colors.error),
                   ),
-                  onTap: () => confirmDeleteAccount(context),
+                  onTap: () => openDeleteAccount(context),
                 ),
               ],
             ),

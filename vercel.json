@@ -1,6 +1,7 @@
 {
+  "git": { "deploymentEnabled": { "audit-*": false } },
   "installCommand": "[ -d flutter ] || git clone https://github.com/flutter/flutter.git -b stable --depth 1",
-  "buildCommand": "flutter/bin/flutter config --enable-web && flutter/bin/flutter build web --release",
+  "buildCommand": "flutter/bin/flutter config --enable-web && flutter/bin/flutter build web --release --dart-define=FCM_WEB_VAPID_KEY=$FCM_WEB_VAPID_KEY",
   "outputDirectory": "build/web",
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }

@@ -26,6 +26,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get academicCalendar => 'Academic calendar';
 
   @override
+  String get resendVerification => 'Send the email again';
+
+  @override
+  String get verificationSent =>
+      'Email sent. Check your inbox, and your spam folder too.';
+
+  @override
   String get tryAgain => 'Try again';
 
   @override
@@ -67,6 +74,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get logOut => 'Log out';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountBody =>
+      'This permanently deletes your profile, photo, posts, comments, likes, saved opportunities and AI chats. Replies other students left on your posts are deleted too.';
+
+  @override
+  String get deleteAccountPassword =>
+      'Enter your password to confirm it\'s you.';
+
+  @override
+  String get deleteAccountGoogle => 'You\'ll confirm with your Google account.';
+
+  @override
+  String get deleteAccountOtherGoogle =>
+      'That\'s a different Google account. Choose the one you use for OpportuNet.';
+
+  @override
+  String get deleteAccountConfirmTitle => 'Delete your account?';
+
+  @override
+  String get deleteAccountConfirmBody => 'This can\'t be undone.';
+
+  @override
+  String get deleteAccountButton => 'Delete forever';
+
+  @override
+  String get accountDeleted => 'Your account was deleted.';
+
+  @override
+  String get deleteAccountFailed =>
+      'Your account isn\'t fully deleted yet. Check your connection and try again.';
 
   @override
   String get leaveAccount => 'Leave account';
@@ -318,6 +359,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noAnswer =>
       'Couldn\'t get an answer. Check your connection and ask again.';
+
+  @override
+  String get aiDailyLimit =>
+      'You\'ve used all of today\'s AI questions. Please come back tomorrow.';
 
   @override
   String get starterSummer =>
@@ -1193,20 +1238,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'This contains language that isn\'t allowed on OpportuNet. Please change it and try again.';
 
   @override
-  String get deleteAccount => 'Delete account';
-
-  @override
-  String get deleteAccountBody =>
-      'This permanently deletes your profile, posts, comments, AI chats and saved items. This can\'t be undone.';
-
-  @override
-  String get accountDeleted => 'Your account was deleted.';
-
-  @override
-  String get deleteAccountFailed =>
-      'Couldn\'t finish deleting your account. Check your connection and try again.';
-
-  @override
   String get continueWithApple => 'Continue with Apple';
 
   @override
@@ -1215,6 +1246,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get appleEmailInUse =>
       'This email already has an OpportuNet account. Log in with your password or Google instead.';
+
+  @override
+  String get deleteAccountApple => 'You\'ll confirm with your Apple ID.';
+
+  @override
+  String get appleCancelled => 'Apple sign-in was cancelled.';
 
   @override
   String get continueAgreePrefix => 'By continuing, you agree to the ';

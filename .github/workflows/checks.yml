@@ -1,0 +1,52 @@
+name: Checks
+
+# Tests only: no secrets, no build upload, no deploy.
+on:
+  pull_request:
+  push:
+    branches: ['audit-*']
+
+permissions:
+  contents: read
+
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: 'stable'
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  backends:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci && npm run lint && npm test
+        working-directory: functions
+      - run: npm ci && npm run check && npm test
+        working-directory: notification-functions
+      - run: node --test test/*.test.js test/*.test.cjs
+
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - run: npm ci --no-audit --no-fund
+        working-directory: functions
+      - run: npm ci --no-audit --no-fund && npm test
+        working-directory: test/rules

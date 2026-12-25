@@ -15,6 +15,31 @@ function tagText(xml, tag) {
 }
 
 /**
+ * The character for a numeric entity, or a space when it isn't a valid one.
+ * @param {number} code A Unicode code point.
+ * @return {string} The character.
+ */
+function fromEntity(code) {
+  return code > 0 && code <= 0x10FFFF ? String.fromCodePoint(code) : " ";
+}
+
+const NAMED_ENTITIES = {
+  nbsp: " ", amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'",
+};
+
+/**
+ * The text of one HTML entity; unknown names stay as written.
+ * @param {string} entity The whole entity, like "&amp;" or "&#60;".
+ * @param {string} body What is between "&" and ";".
+ * @return {string} The decoded text.
+ */
+function decodeEntity(entity, body) {
+  if (/^#x/i.test(body)) return fromEntity(parseInt(body.slice(2), 16));
+  if (body.startsWith("#")) return fromEntity(Number(body.slice(1)));
+  return NAMED_ENTITIES[body.toLowerCase()] || entity;
+}
+
+/**
  * Plain text from HTML: tags removed, common entities decoded, spaces
  * collapsed.
  * @param {string} html Some HTML.
@@ -25,13 +50,8 @@ function htmlToText(html) {
       .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
       .replace(/<br\s*\/?>|<\/(p|div|li|h\d)>/gi, "\n")
       .replace(/<[^>]+>/g, " ")
-      .replace(/&nbsp;/g, " ")
-      .replace(/&amp;/g, "&")
-      .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">")
-      .replace(/&quot;/g, "\"")
-      .replace(/&#0*39;|&apos;/g, "'")
-      .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+      // One pass, so "&amp;#60;" becomes the text "&#60;", not "<".
+      .replace(/&(#\d+|#x[\da-f]+|[a-z]+);/gi, decodeEntity)
       .replace(/[ \t]+/g, " ")
       .replace(/\s*\n\s*/g, "\n")
       .trim();

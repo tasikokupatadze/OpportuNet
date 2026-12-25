@@ -1,0 +1,13 @@
+{
+  "name": "opportunet-rules-tests",
+  "private": true,
+  "description": "Checks firestore.rules and account deletion against the Firestore emulator (needs Java 21)",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-opportunet --config ../../firebase.json \"node --test --test-concurrency=1\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "firebase": "^12.0.0",
+    "firebase-tools": "^15.0.0"
+  }
+}

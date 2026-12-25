@@ -2,51 +2,78 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {ServerResponse} = require("node:http");
 const {getAuth} = require("firebase-admin/auth");
-const {deleteAccount} = require("./index");
-const {deleteUserData} = require("./delete-account");
+const deletion = require("./delete-account");
 
-test("account deletion refuses callers without a valid token", async (t) => {
-  t.mock.method(getAuth(), "verifyIdToken", async () => {
-    throw new Error("Invalid test token");
-  });
-  const erased = t.mock.method(getAuth(), "deleteUser", async () => {});
-  for (const [method, header, status] of [
-    ["GET", "", 405], ["POST", "", 401], ["POST", "Bearer invalid", 401],
-  ]) {
-    const req = {method, headers: {}, get: () => header, body: {}};
-    const res = new ServerResponse(req);
-    res.status = (code) => {
-      res.statusCode = code;
-      return res;
-    };
-    res.json = () => res.end();
-    await deleteAccount(req, res);
-    assert.equal(res.statusCode, status);
-  }
-  assert.equal(erased.mock.callCount(), 0);
+const deleted = [];
+let fail = false;
+deletion.deleteAccountData = async (services, uid) => {
+  if (fail) throw new Error("Firestore is down");
+  deleted.push(uid);
+};
+process.env.FIREBASE_CONFIG = JSON.stringify(
+    {projectId: "demo", storageBucket: "demo.appspot.com"});
+const {deleteAccount} = require("./index");
+
+/**
+ * Calls the endpoint.
+ * @param {string} header The Authorization header.
+ * @param {string} method HTTP method.
+ * @return {Promise<number>} The status code.
+ */
+async function call(header, method = "POST") {
+  // The body names another user; it must be ignored.
+  const req = {method, headers: {}, get: () => header, body: {uid: "victim"}};
+  const res = new ServerResponse(req);
+  res.status = (code) => {
+    res.statusCode = code;
+    return res;
+  };
+  res.json = () => res.end();
+  await deleteAccount(req, res);
+  return res.statusCode;
+}
+
+test("only a user who just signed in can delete, and only themselves",
+    async (t) => {
+      const now = Math.floor(Date.now() / 1000);
+      t.mock.method(getAuth(), "verifyIdToken", async (token, revoked) => {
+        assert.equal(revoked, true);
+        if (token === "fresh") return {uid: "nino", auth_time: now - 10};
+        if (token === "old") return {uid: "nino", auth_time: now - 3600};
+        throw new Error("bad token");
+      });
+      assert.equal(await call(""), 401);
+      assert.equal(await call("Bearer bad"), 401);
+      assert.equal(await call("Bearer old"), 403);
+      assert.equal(await call("Bearer fresh", "GET"), 405);
+      assert.deepEqual(deleted, []);
+      assert.equal(await call("Bearer fresh"), 200);
+      assert.deepEqual(deleted, ["nino"]);
+      fail = true;
+      assert.equal(await call("Bearer fresh"), 500);
+    });
+
+test("a token without a sign-in time is not recent", () => {
+  assert.equal(deletion.signedInRecently({}, Date.now()), false);
 });
 
-test("a comment outside a post does not stop the deletion", async () => {
-  const deleted = [];
-  const stray = {ref: {path: "comments/stray", parent: {parent: null}}};
-  const query = (docs) => {
-    const q = {where: () => q, get: async () => ({docs})};
-    return q;
-  };
-  const db = {
-    collection: () => ({...query([]), doc: (id) => id}),
-    collectionGroup: () => query([stray]),
-    runTransaction: (run) => run({
-      get: async (ref) => {
-        assert.ok(ref, "transaction.get needs a reference");
-        return {exists: true};
+test("a browser's preflight is answered at once", async () => {
+  const {callAI} = require("./index");
+  for (const endpoint of [deleteAccount, callAI]) {
+    const req = {
+      method: "OPTIONS",
+      headers: {
+        "origin": "https://opportunet.example",
+        "access-control-request-method": "POST",
       },
-      delete: (ref) => deleted.push(ref.path),
-      update: () => assert.fail("there is no post to update"),
-    }),
-    recursiveDelete: async (id) => deleted.push(`users/${id}`),
-  };
-  const bucket = {file: () => ({delete: async () => {}})};
-  await deleteUserData(db, bucket, "u1");
-  assert.deepEqual(deleted, ["comments/stray", "users/u1"]);
+      get: () => "",
+    };
+    const res = new ServerResponse(req);
+    const answered = await Promise.race([
+      endpoint(req, res).then(() => true),
+      new Promise((resolve) => setTimeout(() => resolve(false), 500)),
+    ]);
+    assert.equal(answered, true);
+    assert.equal(res.statusCode, 204);
+  }
 });
