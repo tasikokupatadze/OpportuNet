@@ -645,104 +645,40 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          Card(
-            margin: EdgeInsets.zero,
-            elevation: 0,
-            color: colors.surfaceContainerLow,
-            clipBehavior: Clip.antiAlias,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: colors.outlineVariant),
-            ),
-            child: Column(
-              children: [
-                ValueListenableBuilder<ThemeMode>(
-                  valueListenable: themeNotifier,
-                  builder: (context, mode, _) => SwitchListTile(
-                    secondary: const Icon(Icons.dark_mode_outlined),
-                    title: Text(context.l10n.appearance),
-                    subtitle: Text(context.l10n.appearanceSubtitle),
-                    value: mode == ThemeMode.dark,
-                    onChanged: (value) async {
-                      themeNotifier.value =
-                          value ? ThemeMode.dark : ThemeMode.light;
-                      final prefs = await SharedPreferences.getInstance();
-                      await prefs.setBool('isDarkMode', value);
-                    },
-                  ),
+          SettingsCard(
+            children: [
+              const AppSettingsTiles(),
+              Divider(height: 1, color: colors.outlineVariant),
+              ListTile(
+                leading: const Icon(Icons.person_off_outlined),
+                title: Text(context.l10n.blockedUsers),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const BlockedUsersScreen()),
                 ),
-                Divider(height: 1, color: colors.outlineVariant),
-                ListTile(
-                  leading: const Icon(Icons.translate_rounded),
-                  title: Text(context.l10n.language),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    // Full width so each language gets half the row and
-                    // "ქართული" never wraps.
-                    child: SizedBox(
-                      width: double.infinity,
-                      // Language names stay in their own language.
-                      child: SegmentedButton<String>(
-                        showSelectedIcon: false,
-                        style: SegmentedButton.styleFrom(
-                          selectedBackgroundColor: brandBlue,
-                          selectedForegroundColor: brandInk,
-                          side: BorderSide(color: context.accent),
-                        ),
-                        segments: const [
-                          ButtonSegment(value: 'ka', label: Text('ქართული')),
-                          ButtonSegment(value: 'en', label: Text('English')),
-                        ],
-                        selected: {
-                          Localizations.localeOf(context).languageCode,
-                        },
-                        onSelectionChanged: (values) async {
-                          localeNotifier.value = Locale(values.first);
-                          final prefs = await SharedPreferences.getInstance();
-                          await prefs.setString('languageCode', values.first);
-                        },
-                      ),
-                    ),
-                  ),
+              ),
+              Divider(height: 1, color: colors.outlineVariant),
+              AiConsentTile(uid: uid),
+              Divider(height: 1, color: colors.outlineVariant),
+              ListTile(
+                leading: Icon(Icons.logout, color: colors.error),
+                title: Text(
+                  context.l10n.logOut,
+                  style: TextStyle(color: colors.error),
                 ),
-                Divider(height: 1, color: colors.outlineVariant),
-                ListTile(
-                  leading: const Icon(Icons.person_off_outlined),
-                  title: Text(context.l10n.blockedUsers),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const BlockedUsersScreen()),
-                  ),
+                onTap: _logOut,
+              ),
+              Divider(height: 1, color: colors.outlineVariant),
+              ListTile(
+                leading:
+                    Icon(Icons.delete_forever_outlined, color: colors.error),
+                title: Text(
+                  context.l10n.deleteAccount,
+                  style: TextStyle(color: colors.error),
                 ),
-                Divider(height: 1, color: colors.outlineVariant),
-                ListTile(
-                  leading: const Icon(Icons.privacy_tip_outlined),
-                  title: const LegalText(prefix: ''),
-                  onTap: () => launchUrl(privacyUri,
-                      mode: LaunchMode.externalApplication),
-                ),
-                Divider(height: 1, color: colors.outlineVariant),
-                ListTile(
-                  leading: Icon(Icons.logout, color: colors.error),
-                  title: Text(
-                    context.l10n.logOut,
-                    style: TextStyle(color: colors.error),
-                  ),
-                  onTap: _logOut,
-                ),
-                Divider(height: 1, color: colors.outlineVariant),
-                ListTile(
-                  leading:
-                      Icon(Icons.delete_forever_outlined, color: colors.error),
-                  title: Text(
-                    context.l10n.deleteAccount,
-                    style: TextStyle(color: colors.error),
-                  ),
-                  onTap: () => openDeleteAccount(context),
-                ),
-              ],
-            ),
+                onTap: () => openDeleteAccount(context),
+              ),
+            ],
           ),
         ],
       ),
@@ -854,4 +790,102 @@ class HomeNavigationBar extends StatelessWidget {
           ),
         ],
       );
+}
+
+/// The bordered card that holds a list of settings.
+class SettingsCard extends StatelessWidget {
+  const SettingsCard({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      color: colors.surfaceContainerLow,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      child: Column(children: children),
+    );
+  }
+}
+
+/// The settings that work with and without an account.
+class AppSettingsTiles extends StatelessWidget {
+  const AppSettingsTiles({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        ValueListenableBuilder<ThemeMode>(
+          valueListenable: themeNotifier,
+          builder: (context, mode, _) => SwitchListTile(
+            secondary: const Icon(Icons.dark_mode_outlined),
+            title: Text(context.l10n.appearance),
+            subtitle: Text(context.l10n.appearanceSubtitle),
+            value: mode == ThemeMode.dark,
+            onChanged: (value) async {
+              themeNotifier.value = value ? ThemeMode.dark : ThemeMode.light;
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setBool('isDarkMode', value);
+            },
+          ),
+        ),
+        Divider(height: 1, color: colors.outlineVariant),
+        ListTile(
+          leading: const Icon(Icons.translate_rounded),
+          title: Text(context.l10n.language),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            // Full width so each language gets half the row and
+            // "ქართული" never wraps.
+            child: SizedBox(
+              width: double.infinity,
+              // Language names stay in their own language.
+              child: SegmentedButton<String>(
+                showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(
+                  selectedBackgroundColor: brandBlue,
+                  selectedForegroundColor: brandInk,
+                  side: BorderSide(color: context.accent),
+                ),
+                segments: const [
+                  ButtonSegment(value: 'ka', label: Text('ქართული')),
+                  ButtonSegment(value: 'en', label: Text('English')),
+                ],
+                selected: {
+                  Localizations.localeOf(context).languageCode,
+                },
+                onSelectionChanged: (values) async {
+                  localeNotifier.value = Locale(values.first);
+                  final prefs = await SharedPreferences.getInstance();
+                  await prefs.setString('languageCode', values.first);
+                },
+              ),
+            ),
+          ),
+        ),
+        Divider(height: 1, color: colors.outlineVariant),
+        ListTile(
+          leading: const Icon(Icons.help_outline_rounded),
+          title: Text(context.l10n.helpAndContact),
+          onTap: openSupport,
+        ),
+        Divider(height: 1, color: colors.outlineVariant),
+        ListTile(
+          leading: const Icon(Icons.privacy_tip_outlined),
+          title: const LegalText(prefix: ''),
+          onTap: () =>
+              launchUrl(privacyUri, mode: LaunchMode.externalApplication),
+        ),
+      ],
+    );
+  }
 }

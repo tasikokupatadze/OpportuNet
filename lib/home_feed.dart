@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'activitydetails.dart';
 import 'app_ui.dart';
 import 'extracurriculars.dart';
+import 'guest.dart';
 import 'moderation.dart';
 import 'opportunity_stats.dart';
 import 'pending_opportunities.dart';
@@ -308,7 +309,7 @@ class HomeFeed extends StatefulWidget {
 
   const HomeFeed({
     super.key,
-    required this.isOrganizer,
+    this.isOrganizer = false,
     this.initialSort = SortBy.deadline,
   });
 
@@ -726,7 +727,9 @@ class _HomeFeedState extends State<HomeFeed> {
                 : "${context.l10n.saved} (${_saved.length})",
             Icons.bookmark_rounded,
             _savedOnly,
-            () => setState(() => _savedOnly = !_savedOnly),
+            () => FirebaseAuth.instance.currentUser == null
+                ? askGuestToLogIn(context, context.l10n.guestSave)
+                : setState(() => _savedOnly = !_savedOnly),
           ),
           for (final entry in kCategories.entries)
             chip(

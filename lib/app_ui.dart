@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'l10n/app_localizations.dart';
@@ -198,6 +199,13 @@ final termsUri = Uri.parse(
 final privacyUri = Uri.parse(
     'https://docs.google.com/document/d/1ZVM54y9rXpq_vEWOW-5cO6KEZH0koECwn-ivQEDhuaw/edit?usp=sharing');
 
+final supportUri =
+    Uri.parse('https://opportunet-henna.vercel.app/support.html');
+
+/// Opens the page with our contact email and answers to common questions.
+void openSupport() =>
+    launchUrl(supportUri, mode: LaunchMode.externalApplication);
+
 /// "[prefix] Terms and Privacy Policy", with both names opening the document.
 class LegalText extends StatefulWidget {
   final String prefix;
@@ -242,4 +250,46 @@ class _LegalTextState extends State<LegalText> {
           ],
         ),
       );
+}
+
+/// Shows [body] with the legal links until it is accepted, then remembers that
+/// under [key]. Returns whether it is accepted.
+Future<bool> askOnce(
+  BuildContext context, {
+  required String key,
+  required String title,
+  required String body,
+  required String accept,
+}) async {
+  final prefs = await SharedPreferences.getInstance();
+  if (prefs.getBool(key) ?? false) return true;
+  if (!context.mounted) return false;
+  final accepted = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: Text(title),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(body),
+          const SizedBox(height: 12),
+          const LegalText(prefix: ''),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(context.l10n.notNow),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(accept),
+        ),
+      ],
+    ),
+  );
+  if (accepted != true) return false;
+  await prefs.setBool(key, true);
+  return true;
 }

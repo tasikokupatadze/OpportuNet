@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'delete_account.dart';
+import 'guest.dart';
 import 'notification_service.dart';
 import 'login.dart';
 import 'main.dart';
@@ -37,7 +38,13 @@ class _AuthGateState extends State<AuthGate> {
           );
         }
         final user = snapshot.data;
-        if (user == null) return const LoginScreen();
+        if (user == null) {
+          return ValueListenableBuilder<bool>(
+            valueListenable: browsingAsGuest,
+            builder: (context, guest, _) =>
+                guest ? const GuestHomeScreen() : const LoginScreen(),
+          );
+        }
         if (user.emailVerified) return HomeScreen(key: ValueKey(user.uid));
         return _CheckProfile(key: ValueKey(user.uid), user: user);
       },

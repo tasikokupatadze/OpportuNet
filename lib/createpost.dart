@@ -46,6 +46,7 @@ class _CreatePostState extends State<CreatePost> {
     });
 
     try {
+      if (!await acceptsCommunityRules(context, user.uid) || !mounted) return;
       final userDoc = await FirebaseFirestore.instance
           .collection("users")
           .doc(user.uid)

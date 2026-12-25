@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_ui.dart';
+import 'guest.dart';
 import 'home_feed.dart' show kCategoryField;
 import 'notification_service.dart';
 import 'opportunity_stats.dart';
@@ -46,7 +47,8 @@ Future<void> toggleSaved(
 }) async {
   final saved = _savedCollection();
   final key = opportunityKey(data);
-  if (saved == null || key == null) return;
+  if (key == null) return;
+  if (saved == null) return askGuestToLogIn(context, context.l10n.guestSave);
 
   final l10n = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
