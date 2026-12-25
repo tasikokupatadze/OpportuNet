@@ -1,11 +1,15 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:opportunet/app_ui.dart';
 import 'package:opportunet/delete_account.dart';
 import 'package:opportunet/main.dart';
 
 void main() {
+  group('deleteAccount', deleteAccountLogicTests);
+
   Future<void> open(
     WidgetTester tester, {
     required Future<void> Function(String? password) onDelete,
@@ -99,5 +103,77 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls, [null]);
     expect(tester.takeException(), isNull);
+  });
+}
+
+/// Just enough of a signed-in Firebase user for [deleteAccount].
+class _FakeUser implements User {
+  _FakeUser({this.reloadError});
+
+  final FirebaseAuthException? reloadError;
+
+  @override
+  Future<String?> getIdToken([bool forceRefresh = false]) async => 'token';
+
+  @override
+  Future<void> reload() async {
+    if (reloadError != null) throw reloadError!;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Future<void> _noConfirm(User user, {String? password}) async {}
+
+void deleteAccountLogicTests() {
+  final failing = MockClient((_) async => http.Response('', 500));
+
+  test('with nobody signed in, deleting fails instead of claiming success',
+      () async {
+    var posted = false;
+    await expectLater(
+      deleteAccount(
+        'pw',
+        currentUser: () => null,
+        confirm: _noConfirm,
+        client: MockClient((_) async {
+          posted = true;
+          return http.Response('', 200);
+        }),
+      ),
+      throwsStateError,
+    );
+    expect(posted, isFalse);
+  });
+
+  test('an expired session after a failed request is not taken as deleted',
+      () async {
+    var signedOut = false;
+    await expectLater(
+      deleteAccount(
+        'pw',
+        currentUser: () => _FakeUser(
+            reloadError: FirebaseAuthException(code: 'user-token-expired')),
+        confirm: _noConfirm,
+        client: failing,
+        signOut: () async => signedOut = true,
+      ),
+      throwsStateError,
+    );
+    expect(signedOut, isFalse);
+  });
+
+  test('an account the backend already removed counts as deleted', () async {
+    var signedOut = false;
+    await deleteAccount(
+      'pw',
+      currentUser: () =>
+          _FakeUser(reloadError: FirebaseAuthException(code: 'user-not-found')),
+      confirm: _noConfirm,
+      client: failing,
+      signOut: () async => signedOut = true,
+    );
+    expect(signedOut, isTrue);
   });
 }
