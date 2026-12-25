@@ -215,3 +215,18 @@ test('new opportunities: a failed device is tried once more, a dead one is remov
   assert.deepStrictEqual(received, ['ok', 'flaky']);
   assert.strictEqual(db.data('users/dead/notificationDevices/1'), undefined);
 });
+
+test('one author alerts everyone at most five times a day', async () => {
+  const db = new FakeFirestore();
+  const { notifyNewPost, notifyNewCalendarEvent } = load(db, assert.fail);
+  const create = (trigger, id, data) => trigger.run({ data: { id, data: () => data } });
+  for (let i = 0; i < 8; i++) {
+    await create(notifyNewPost, `p${i}`, { userId: 'spammer', username: 'S' });
+    await create(notifyNewPost, `p${i}`, { userId: 'spammer', username: 'S' }); // A retry.
+  }
+  await create(notifyNewPost, 'other', { userId: 'nino', username: 'Nino' });
+  await create(notifyNewCalendarEvent, 'e1', { createdBy: 'spammer', title: 'Exam' });
+  const alerts = (await db.collection('notifications').get()).docs.map((doc) => doc.id);
+  assert.deepStrictEqual(alerts, ['calendar_e1', 'post_other', 'post_p0', 'post_p1', 'post_p2',
+    'post_p3', 'post_p4']);
+});

@@ -6,9 +6,9 @@ const { getMessaging } = require('firebase-admin/messaging');
 const { onDocumentCreated, onDocumentDeleted } = require('firebase-functions/v2/firestore');
 const { defineString } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
-const { sourceNotification, stableNotificationId, isAlreadyExists, messageFor,
+const { sourceNotification, stableNotificationId, messageFor,
   deviceCandidate, leaseState, groupByLang } = require('./notification-logic');
-const { SECTIONS, reminderDaysFor, titleOf, reminderMessage, deliverToTokens } =
+const { SECTIONS, tbilisiDay, reminderDaysFor, titleOf, reminderMessage, deliverToTokens } =
   require('./reminder-logic');
 
 initializeApp();
@@ -17,6 +17,10 @@ const APP_URL = defineString('APP_URL', { default: '',
   description: 'HTTPS URL of the hosted Flutter web app. Optional; enables web click routing.' });
 const region = 'europe-west1';
 
+// One account must not be able to ring every phone over and over. Its later
+// posts that day still appear in the community, just without an alert.
+const MAX_POST_ALERTS_PER_DAY = 5;
+
 async function createNotification(type, snapshot) {
   if (!snapshot) return;
   const notification = sourceNotification(type, snapshot.id, snapshot.data());
@@ -24,16 +28,20 @@ async function createNotification(type, snapshot) {
     logger.warn('Skipped notification: source has no valid author or type.', { type });
     return;
   }
-  const id = stableNotificationId(type, snapshot.id);
-  try {
-    // Firestore create is atomic. Retried source events cannot create duplicates.
-    await db.collection('notifications').doc(id).create({
-      ...notification,
-      createdAt: FieldValue.serverTimestamp(),
-    });
-  } catch (error) {
-    if (!isAlreadyExists(error)) throw error;
-  }
+  const ref = db.collection('notifications').doc(stableNotificationId(type, snapshot.id));
+  const authorRef = db.collection('_notificationDelivery').doc(`author_${notification.actorId}`);
+  const day = tbilisiDay(new Date());
+  await db.runTransaction(async (transaction) => {
+    // Retried source events must not create duplicates.
+    if ((await transaction.get(ref)).exists) return;
+    if (type === 'post') {
+      const author = (await transaction.get(authorRef)).data();
+      const today = author?.day === day ? author.posts : 0;
+      if (today >= MAX_POST_ALERTS_PER_DAY) return;
+      transaction.set(authorRef, { day, posts: today + 1 });
+    }
+    transaction.set(ref, { ...notification, createdAt: FieldValue.serverTimestamp() });
+  });
 }
 
 exports.notifyNewPost = onDocumentCreated({

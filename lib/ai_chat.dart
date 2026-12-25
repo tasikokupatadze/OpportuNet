@@ -811,6 +811,9 @@ class _AiReply extends StatelessWidget {
         return MarkdownBody(
           data: text,
           onTapLink: (_, href, __) => _openLink(context, href),
+          // A listing could trick the AI into adding a picture whose address
+          // carries what the student wrote; replies never need pictures.
+          sizedImageBuilder: (_) => const SizedBox.shrink(),
           styleSheet: MarkdownStyleSheet(
             a: bodyStyle.copyWith(
               color: context.accent,

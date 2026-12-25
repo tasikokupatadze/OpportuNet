@@ -6,7 +6,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { initializeTestEnvironment, assertFails, assertSucceeds } =
   require('@firebase/rules-unit-testing');
-const { doc, setDoc, updateDoc } = require('firebase/firestore');
+const { doc, setDoc, updateDoc, serverTimestamp } = require('firebase/firestore');
 
 let env;
 test.before(async () => {
@@ -24,24 +24,24 @@ test.before(async () => {
 test.after(() => env.cleanup());
 
 const post = (uid) => ({ userId: uid, text: 'Hello', likes: 0, likedBy: [], savedBy: [],
-  commentsCount: 0 });
+  commentsCount: 0, timestamp: serverTimestamp() });
 
 test('an active profile can post and comment', async () => {
   const db = env.authenticatedContext('nino').firestore();
   await assertSucceeds(setDoc(doc(db, 'posts/n2'), post('nino')));
-  await assertSucceeds(setDoc(doc(db, 'posts/p1/comments/n'), { userId: 'nino', text: 'x' }));
+  await assertSucceeds(setDoc(doc(db, 'posts/p1/comments/n'), { userId: 'nino', text: 'x', timestamp: serverTimestamp() }));
 });
 
 test('a profile being deleted cannot post or comment', async () => {
   const db = env.authenticatedContext('luka').firestore();
   await assertFails(setDoc(doc(db, 'posts/l2'), post('luka')));
-  await assertFails(setDoc(doc(db, 'posts/p1/comments/l'), { userId: 'luka', text: 'x' }));
+  await assertFails(setDoc(doc(db, 'posts/p1/comments/l'), { userId: 'luka', text: 'x', timestamp: serverTimestamp() }));
 });
 
 test('a deleted profile cannot post or comment with a token that still works', async () => {
   const db = env.authenticatedContext('gone').firestore();
   await assertFails(setDoc(doc(db, 'posts/g2'), post('gone')));
-  await assertFails(setDoc(doc(db, 'posts/p1/comments/g'), { userId: 'gone', text: 'x' }));
+  await assertFails(setDoc(doc(db, 'posts/p1/comments/g'), { userId: 'gone', text: 'x', timestamp: serverTimestamp() }));
 });
 
 test('the app cannot clear or set the deletion mark itself', async () => {

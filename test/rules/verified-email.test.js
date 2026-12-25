@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { initializeTestEnvironment, assertFails, assertSucceeds } =
   require('@firebase/rules-unit-testing');
-const { doc, getDoc, setDoc } = require('firebase/firestore');
+const { doc, getDoc, setDoc, serverTimestamp } = require('firebase/firestore');
 
 let env;
 test.before(async () => {
@@ -29,8 +29,9 @@ function as(uid, emailVerified) {
   return env.authenticatedContext(uid, { email_verified: emailVerified }).firestore();
 }
 
-const post = (userId) => ({ userId, username: 'A', text: 'Opportunity!', likes: 0 });
-const comment = (userId) => ({ userId, text: 'Nice' });
+const post = (userId) => ({ userId, username: 'A', text: 'Opportunity!', likes: 0,
+  timestamp: serverTimestamp() });
+const comment = (userId) => ({ userId, text: 'Nice', timestamp: serverTimestamp() });
 
 test('an unconfirmed address cannot post, so it cannot alert everyone', async () => {
   const db = as('nino', false);

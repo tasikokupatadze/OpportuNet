@@ -32,6 +32,27 @@ service cloud.firestore {
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "organizer";
     }
 
+    // Pictures other students' apps load by themselves. Only this project's
+    // own storage: any other address would let its owner log who is reading.
+    // Values with no address in them (empty, or old local paths) are harmless.
+    function safeImage(data, key) {
+      let url = data.get(key, '');
+      return url is string && url.size() <= 2048
+        && (url.matches('^https://firebasestorage[.]googleapis[.]com/v0/b/opportunet-bd7b8[.].*')
+          || !url.matches('(?s).*(//|:|\\\\).*'));
+    }
+
+    function shortText(data, key, limit) {
+      let text = data.get(key, '');
+      return text is string && text.size() <= limit;
+    }
+
+    // Fields this write sets or changes; values saved before these limits
+    // existed must not block an unrelated edit.
+    function changes(key) {
+      return key in request.resource.data.diff(resource.data).affectedKeys();
+    }
+
     match /calendarEvents/{eventId} {
       allow read: if true;
       allow create, update, delete: if isOrganizer();
@@ -71,6 +92,10 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.auth.uid == userId
         && request.resource.data.role == "user"
+        && shortText(request.resource.data, 'name', 200)
+        && shortText(request.resource.data, 'surname', 200)
+        && shortText(request.resource.data, 'aboutMe', 5000)
+        && safeImage(request.resource.data, 'profileImage')
         && (request.auth.token.firebase.sign_in_provider != "password"
           || request.auth.token.get('email_verified', false) == true
           || request.resource.data.get('requiresEmailVerification', false) == true);
@@ -78,6 +103,10 @@ service cloud.firestore {
       allow update: if signedIn()
         && request.auth.uid == userId
         && request.resource.data.role == resource.data.role
+        && (!changes('name') || shortText(request.resource.data, 'name', 200))
+        && (!changes('surname') || shortText(request.resource.data, 'surname', 200))
+        && (!changes('aboutMe') || shortText(request.resource.data, 'aboutMe', 5000))
+        && (!changes('profileImage') || safeImage(request.resource.data, 'profileImage'))
         && request.resource.data.get('deletingAccount', false)
           == resource.data.get('deletingAccount', false)
         && (resource.data.get('requiresEmailVerification', false) != true
@@ -211,10 +240,16 @@ service cloud.firestore {
 
       allow read: if signedIn();
 
-      // Posts must start with no likes, saves or comments.
+      // Posts must start with no likes, saves or comments. The time is the
+      // server's: a date in the future would keep a post on top for good.
       allow create: if verifiedWriter()
         && request.resource.data.userId == request.auth.uid
         && profileActive()
+        && request.resource.data.timestamp == request.time
+        && shortText(request.resource.data, 'text', 10000)
+        && shortText(request.resource.data, 'username', 401)
+        && safeImage(request.resource.data, 'profileImage')
+        && safeImage(request.resource.data, 'imageUrl')
         && request.resource.data.get('likes', 0) == 0
         && request.resource.data.get('likedBy', []).size() == 0
         && request.resource.data.get('savedBy', []).size() == 0
@@ -230,6 +265,10 @@ service cloud.firestore {
                 'text', 'imageUrl', 'category', 'username',
                 'profileImage', 'edited', 'editedAt'
               ])
+            && (!changes('text') || shortText(request.resource.data, 'text', 10000))
+            && (!changes('username') || shortText(request.resource.data, 'username', 401))
+            && (!changes('profileImage') || safeImage(request.resource.data, 'profileImage'))
+            && (!changes('imageUrl') || safeImage(request.resource.data, 'imageUrl'))
           )
           || validLikeUpdate()
           || validSaveUpdate()
@@ -249,12 +288,18 @@ service cloud.firestore {
         allow create: if verifiedWriter()
           && request.resource.data.userId == request.auth.uid
           && profileActive()
+          && request.resource.data.timestamp == request.time
+          && shortText(request.resource.data, 'text', 5000)
+          && shortText(request.resource.data, 'name', 200)
+          && shortText(request.resource.data, 'surname', 200)
+          && safeImage(request.resource.data, 'profileImage')
           && getAfter(/databases/$(database)/documents/posts/$(postId)).data.userId is string;
 
         // Authors can edit only the text and edit metadata.
         allow update: if signedIn()
           && resource.data.userId == request.auth.uid
           && request.resource.data.userId == resource.data.userId
+          && (!changes('text') || shortText(request.resource.data, 'text', 5000))
           && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['text', 'edited', 'editedAt']);
 
