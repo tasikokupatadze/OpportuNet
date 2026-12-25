@@ -62,3 +62,11 @@ test('a failed transaction leaves no writes behind', async () => {
   assert.equal(db.data('items/a'), undefined);
   assert.deepEqual(db.data('items/b'), { n: 1 });
 });
+
+test('field names cannot reach Object.prototype', async () => {
+  const db = new FakeFirestore({ 'users/u': { settings: {} } });
+  await assert.rejects(db.doc('users/u').set(JSON.parse('{"__proto__": {"polluted": 1}}'),
+    { merge: true }), /Unsafe/);
+  await assert.rejects(db.doc('users/u').update({ 'settings.__proto__.polluted': 1 }), /Unsafe/);
+  assert.strictEqual({}.polluted, undefined);
+});
