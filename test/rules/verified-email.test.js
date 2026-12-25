@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { initializeTestEnvironment, assertFails, assertSucceeds } =
   require('@firebase/rules-unit-testing');
-const { doc, setDoc } = require('firebase/firestore');
+const { doc, getDoc, setDoc } = require('firebase/firestore');
 
 let env;
 test.before(async () => {
@@ -62,6 +62,10 @@ test('an account with no profile cannot post', async () => {
 
 test('reading, liking and saving still work without confirming', async () => {
   const db = as('nino', false);
+  await assertSucceeds(getDoc(doc(db, 'posts/existing')));
+  await assertSucceeds(getDoc(doc(db, 'users/dato')));
   await assertSucceeds(setDoc(doc(db, 'posts/existing'),
     { userId: 'dato', text: 'Hi', likedBy: ['nino'], likes: 1 }, { merge: true }));
+  await assertSucceeds(setDoc(doc(db, 'posts/existing'),
+    { savedBy: ['nino'] }, { merge: true }));
 });

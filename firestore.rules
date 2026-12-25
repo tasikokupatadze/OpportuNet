@@ -10,8 +10,7 @@ service cloud.firestore {
     // confirm its email before writing anything other students see. Google
     // accounts and profiles from before that change are unaffected. This is
     // the same test the app's AuthGate makes, enforced here as well so that
-    // a token used outside the app cannot skip it. The token is checked
-    // first, so only an unconfirmed account costs a document read.
+    // a token used outside the app cannot skip it.
     function verifiedWriter() {
       return signedIn()
         && (request.auth.token.get('email_verified', false) == true
