@@ -10,17 +10,20 @@ import 'createpost.dart';
 import 'moderation.dart';
 
 const kAccent = brandBlue;
-const kAccentDark = brandBlueDark;
 
 class FeedCategory {
   final String name;
   final IconData icon;
   final Color color;
   const FeedCategory(this.name, this.icon, this.color);
+
+  /// Lightened in dark mode, where the plain shades are hard to read.
+  Color colorOn(BuildContext context) =>
+      context.isDark ? Color.lerp(color, Colors.white, 0.35)! : color;
 }
 
 const kCategories = <FeedCategory>[
-  FeedCategory("All", Icons.apps_rounded, kAccentDark),
+  FeedCategory("All", Icons.apps_rounded, brandBlueDark),
   FeedCategory("Math", Icons.calculate_outlined, Color(0xff6c7ae0)),
   FeedCategory("Coding", Icons.code_rounded, Color(0xff1fa67a)),
   FeedCategory("Arts", Icons.palette_outlined, Color(0xffe0724f)),
@@ -166,7 +169,7 @@ class _CommunityFeedState extends State<CommunityFeed> {
                     SliverFillRemaining(
                       hasScrollBody: false,
                       child: Center(
-                        child: CircularProgressIndicator(color: kAccentDark),
+                        child: CircularProgressIndicator(color: context.accent),
                       ),
                     )
                   else if (posts.isEmpty)
@@ -208,7 +211,11 @@ class _CommunityFeedState extends State<CommunityFeed> {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: Theme.of(context).colorScheme.inverseSurface,
+        backgroundColor: context.isDark
+            ? brandBlue
+            : Theme.of(context).colorScheme.inverseSurface,
+        foregroundColor:
+            context.isDark ? brandInk : Theme.of(context).colorScheme.surface,
         elevation: 2,
         onPressed: () {
           Navigator.push(
@@ -219,17 +226,10 @@ class _CommunityFeedState extends State<CommunityFeed> {
             ),
           );
         },
-        icon: Icon(
-          Icons.edit_rounded,
-          color: Theme.of(context).colorScheme.surface,
-          size: 20,
-        ),
+        icon: const Icon(Icons.edit_rounded, size: 20),
         label: Text(
           context.l10n.newPost,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.surface,
-            fontWeight: FontWeight.w600,
-          ),
+          style: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
     );
@@ -272,7 +272,7 @@ class _CommunityFeedState extends State<CommunityFeed> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(color: kAccentDark, width: 1.5),
+                  borderSide: BorderSide(color: context.accent, width: 1.5),
                 ),
               ),
             ),
@@ -298,6 +298,9 @@ class _CommunityFeedState extends State<CommunityFeed> {
                   final c = kCategories[i];
                   final selected = c.name == _category;
                   final n = counts[c.name] ?? 0;
+                  final color = c.colorOn(context);
+                  final fill = context.isDark ? brandBlue : brandInk;
+                  final onFill = context.isDark ? brandInk : Colors.white;
                   return GestureDetector(
                     onTap: () => setState(() => _category = c.name),
                     child: AnimatedContainer(
@@ -305,12 +308,12 @@ class _CommunityFeedState extends State<CommunityFeed> {
                       padding: EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(
                         color: selected
-                            ? brandInk
+                            ? fill
                             : Theme.of(context).colorScheme.surface,
                         borderRadius: BorderRadius.circular(22),
                         border: Border.all(
                           color: selected
-                              ? brandInk
+                              ? fill
                               : Theme.of(context).colorScheme.outlineVariant,
                         ),
                       ),
@@ -319,7 +322,7 @@ class _CommunityFeedState extends State<CommunityFeed> {
                           Icon(
                             c.icon,
                             size: 17,
-                            color: selected ? Colors.white : c.color,
+                            color: selected ? onFill : color,
                           ),
                           SizedBox(width: 6),
                           Text(
@@ -328,7 +331,7 @@ class _CommunityFeedState extends State<CommunityFeed> {
                               fontWeight: FontWeight.w600,
                               fontSize: 13.5,
                               color: selected
-                                  ? Colors.white
+                                  ? onFill
                                   : Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
@@ -341,8 +344,8 @@ class _CommunityFeedState extends State<CommunityFeed> {
                               ),
                               decoration: BoxDecoration(
                                 color: selected
-                                    ? Colors.white.withValues(alpha: 0.25)
-                                    : c.color.withValues(alpha: 0.12),
+                                    ? onFill.withValues(alpha: 0.25)
+                                    : color.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
@@ -350,7 +353,7 @@ class _CommunityFeedState extends State<CommunityFeed> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: selected ? Colors.white : c.color,
+                                  color: selected ? onFill : color,
                                 ),
                               ),
                             ),
@@ -407,7 +410,7 @@ class _CommunityFeedState extends State<CommunityFeed> {
                 height: 3,
                 width: sel ? 22 : 0,
                 decoration: BoxDecoration(
-                  color: kAccentDark,
+                  color: context.accent,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -430,7 +433,7 @@ class _CommunityFeedState extends State<CommunityFeed> {
                   color: kAccent.withValues(alpha: 0.18),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 34, color: kAccentDark),
+                child: Icon(icon, size: 34, color: context.accent),
               ),
               SizedBox(height: 14),
               Text(
@@ -507,6 +510,7 @@ class PostCard extends StatelessWidget {
     final int likes = data["likes"] ?? 0;
     final int commentsCount = data["commentsCount"] ?? 0;
     final cat = categoryOf((data["category"] ?? "General") as String);
+    final catColor = cat.colorOn(context);
     final user = FirebaseAuth.instance.currentUser;
     final isLiked =
         user != null && List.from(data["likedBy"] ?? []).contains(user.uid);
@@ -547,7 +551,7 @@ class PostCard extends StatelessWidget {
 
                       return CircleAvatar(
                         radius: 20,
-                        backgroundColor: cat.color.withValues(alpha: 0.15),
+                        backgroundColor: catColor.withValues(alpha: 0.15),
                         backgroundImage:
                             img.isNotEmpty ? NetworkImage(img) : null,
                         child: img.isEmpty
@@ -556,7 +560,7 @@ class PostCard extends StatelessWidget {
                                     ? username[0].toUpperCase()
                                     : "?",
                                 style: TextStyle(
-                                  color: cat.color,
+                                  color: catColor,
                                   fontWeight: FontWeight.w700,
                                 ),
                               )
@@ -583,7 +587,7 @@ class PostCard extends StatelessWidget {
                         SizedBox(height: 2),
                         Row(
                           children: [
-                            Icon(cat.icon, size: 13, color: cat.color),
+                            Icon(cat.icon, size: 13, color: catColor),
                             SizedBox(width: 4),
                             Flexible(
                               child: Text(
@@ -591,7 +595,7 @@ class PostCard extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: cat.color,
+                                  color: catColor,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -669,7 +673,7 @@ class PostCard extends StatelessWidget {
                                   Navigator.pop(dialogContext, true),
                               child: Text(
                                 context.l10n.delete,
-                                style: TextStyle(color: Colors.red),
+                                style: TextStyle(color: context.danger),
                               ),
                             ),
                           ],
@@ -800,7 +804,7 @@ class PostCard extends StatelessWidget {
                         ? Icons.bookmark_rounded
                         : Icons.bookmark_border_rounded,
                     color: isSaved
-                        ? Color(0xffe8b100)
+                        ? (context.isDark ? brandGold : Color(0xffe8b100))
                         : Theme.of(context)
                             .colorScheme
                             .onSurface

@@ -303,7 +303,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                   color: colors.onSurfaceVariant,
                                 ),
                               ),
-                              headerStyle: const HeaderStyle(
+                              headerStyle: HeaderStyle(
+                                titleTextStyle: TextStyle(
+                                    fontSize: 17, color: colors.onSurface),
                                 titleCentered: true,
                                 formatButtonVisible: false,
                               ),

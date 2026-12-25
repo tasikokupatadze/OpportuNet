@@ -238,7 +238,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, true),
               child: Text(context.l10n.delete,
-                  style: TextStyle(color: Colors.red)),
+                  style: TextStyle(color: context.danger)),
             ),
           ],
         );
@@ -374,9 +374,9 @@ class _CommentsSheetState extends State<CommentsSheet> {
                                   },
                             child: Text(
                               fullName.isEmpty ? context.l10n.user : fullName,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: brandBlueDark,
+                                color: context.accent,
                               ),
                             ),
                           ),
@@ -425,14 +425,14 @@ class _CommentsSheetState extends State<CommentsSheet> {
                                           children: [
                                             Icon(
                                               Icons.delete,
-                                              color: Colors.red,
+                                              color: context.danger,
                                               size: 18,
                                             ),
                                             SizedBox(width: 8),
                                             Text(
                                               context.l10n.delete,
                                               style: TextStyle(
-                                                color: Colors.red,
+                                                color: context.danger,
                                               ),
                                             ),
                                           ],

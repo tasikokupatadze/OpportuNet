@@ -200,7 +200,7 @@ class _PendingCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(facts.join(' · '),
-                    style: const TextStyle(color: brandBlueDark)),
+                    style: TextStyle(color: context.accent)),
               ),
             if ('${d['description'] ?? ''}'.isNotEmpty)
               Padding(

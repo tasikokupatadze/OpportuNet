@@ -425,7 +425,7 @@ class _AiChatState extends State<AiChat> {
                           )
                         else
                           const SizedBox(width: 8),
-                        const Icon(Icons.auto_awesome, color: brandBlueDark),
+                        Icon(Icons.auto_awesome, color: context.accent),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -725,7 +725,7 @@ class _AiEmptyState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.auto_awesome, size: 36, color: brandBlueDark),
+              Icon(Icons.auto_awesome, size: 36, color: context.accent),
               const SizedBox(height: 10),
               Text(
                 context.l10n.aiEmptyTitle,
@@ -813,7 +813,7 @@ class _AiReply extends StatelessWidget {
           onTapLink: (_, href, __) => _openLink(context, href),
           styleSheet: MarkdownStyleSheet(
             a: bodyStyle.copyWith(
-              color: brandBlueDark,
+              color: context.accent,
               fontWeight: FontWeight.w600,
               decoration: TextDecoration.underline,
             ),

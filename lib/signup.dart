@@ -87,7 +87,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }) {
     return InputDecoration(
       labelText: label,
-      prefixIcon: Icon(icon, color: brandBlueDark),
+      prefixIcon: Icon(icon, color: context.accent),
       filled: true,
       fillColor: Theme.of(context).cardColor,
       border: OutlineInputBorder(
@@ -384,7 +384,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                         child: Text(
                                           context.l10n.ok,
                                           style:
-                                              TextStyle(color: brandBlueDark),
+                                              TextStyle(color: context.accent),
                                         ),
                                       ),
                                     ],
@@ -477,7 +477,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           child: Text(
                             context.l10n.logIn,
                             style: TextStyle(
-                              color: brandBlueDark,
+                              color: context.accent,
                               fontWeight: FontWeight.bold,
                             ),
                           ),

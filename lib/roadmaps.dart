@@ -240,7 +240,10 @@ class _RoadmapScreenState extends State<RoadmapScreen>
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Color(0xffe7eef4)),
+        border: Border.all(
+            color: context.isDark
+                ? Theme.of(context).colorScheme.outlineVariant
+                : const Color(0xffe7eef4)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -253,7 +256,7 @@ class _RoadmapScreenState extends State<RoadmapScreen>
                   color: brandBlue.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(11),
                 ),
-                child: Icon(icon, color: brandBlueDark, size: 21),
+                child: Icon(icon, color: context.accent, size: 21),
               ),
               SizedBox(width: 12),
               Expanded(
@@ -285,7 +288,7 @@ class _RoadmapScreenState extends State<RoadmapScreen>
                     child: Text(
                       '${entry.key + 1}',
                       style: TextStyle(
-                        color: brandBlueDark,
+                        color: context.accent,
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                       ),
@@ -322,11 +325,7 @@ class _RoadmapScreenState extends State<RoadmapScreen>
             width: double.infinity,
             padding: EdgeInsets.all(22),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [brandBlue, Color(0xffb4e5ff)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              gradient: context.bannerGradient,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Column(
@@ -337,7 +336,7 @@ class _RoadmapScreenState extends State<RoadmapScreen>
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.bold,
-                    color: brandInk,
+                    color: context.onBanner,
                   ),
                 ),
                 SizedBox(height: 8),
@@ -346,7 +345,9 @@ class _RoadmapScreenState extends State<RoadmapScreen>
                   style: TextStyle(
                     fontSize: 14,
                     height: 1.5,
-                    color: Color(0xff244c63),
+                    color: context.isDark
+                        ? context.onBanner
+                        : const Color(0xff244c63),
                   ),
                 ),
               ],
@@ -402,7 +403,9 @@ class _RoadmapScreenState extends State<RoadmapScreen>
                   borderRadius: BorderRadius.circular(12),
                 ),
                 labelColor: brandInk,
-                unselectedLabelColor: Colors.grey.shade600,
+                unselectedLabelColor: context.isDark
+                    ? Theme.of(context).colorScheme.onSurfaceVariant
+                    : Colors.grey.shade600,
                 labelStyle: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,

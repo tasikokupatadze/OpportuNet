@@ -101,8 +101,16 @@ class _UnreadBellState extends State<_UnreadBell> {
                 },
                 icon: Badge(
                   isLabelVisible: failed || count > 0,
-                  backgroundColor: failed ? theme.colorScheme.error : brandInk,
-                  textColor: failed ? theme.colorScheme.onError : Colors.white,
+                  backgroundColor: failed
+                      ? theme.colorScheme.error
+                      : context.isDark
+                          ? brandGold
+                          : brandInk,
+                  textColor: failed
+                      ? theme.colorScheme.onError
+                      : context.isDark
+                          ? brandInk
+                          : Colors.white,
                   label: Text(failed ? '!' : '$count'),
                   child: const Icon(Icons.notifications_outlined),
                 ),

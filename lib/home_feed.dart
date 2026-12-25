@@ -96,7 +96,6 @@ bool matchesSubjectFilter(Set<String> subjects, Set<String> selected) {
 }
 
 const Color _brand = brandBlue;
-const Color _brandDark = brandBlueDark;
 
 enum CostFilter { any, free, paid }
 
@@ -537,8 +536,8 @@ class _HomeFeedState extends State<HomeFeed> {
                   sliver: SliverToBoxAdapter(
                     child: Card(
                       child: ListTile(
-                        leading: const Icon(Icons.auto_awesome_rounded,
-                            color: _brandDark),
+                        leading: Icon(Icons.auto_awesome_rounded,
+                            color: context.accent),
                         title: Text(context.l10n.forYouEmptyProfile),
                       ),
                     ),
@@ -610,7 +609,7 @@ class _HomeFeedState extends State<HomeFeed> {
           const SizedBox(width: 8),
           Badge(
             isLabelVisible: _hasFilters,
-            backgroundColor: _brandDark,
+            backgroundColor: context.savedColor,
             child: IconButton.filled(
               tooltip: context.l10n.filtersAndLayout,
               onPressed: _openFilterSheet,
@@ -650,7 +649,7 @@ class _HomeFeedState extends State<HomeFeed> {
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 child: Row(
                   children: [
-                    Icon(icon, size: 20, color: _brandDark),
+                    Icon(icon, size: 20, color: context.accent),
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
@@ -696,7 +695,7 @@ class _HomeFeedState extends State<HomeFeed> {
             avatar: Icon(
               icon,
               size: 16,
-              color: selected ? Colors.black87 : _brandDark,
+              color: selected ? Colors.black87 : context.accent,
             ),
             label: Text(label),
             selected: selected,
@@ -897,7 +896,7 @@ class _HomeFeedState extends State<HomeFeed> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.search_off_rounded, size: 40, color: _brandDark),
+            Icon(Icons.search_off_rounded, size: 40, color: context.accent),
             const SizedBox(height: 10),
             Text(
               filtered
@@ -1106,7 +1105,7 @@ class OpportunityCard extends StatelessWidget {
     Widget logoFallback() => Icon(
           category ?? Icons.school_outlined,
           size: 25,
-          color: _brandDark,
+          color: brandBlueDark, // The logo box is white in both modes.
         );
 
     return Material(
@@ -1194,7 +1193,9 @@ class OpportunityCard extends StatelessWidget {
                         saved
                             ? Icons.bookmark_rounded
                             : Icons.bookmark_border_rounded,
-                        color: saved ? _brandDark : colors.onSurfaceVariant,
+                        color: saved
+                            ? context.savedColor
+                            : colors.onSurfaceVariant,
                       ),
                     ),
                 ],
@@ -1221,7 +1222,7 @@ class OpportunityCard extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(tag.$1, size: 13, color: _brandDark),
+                          Icon(tag.$1, size: 13, color: context.accent),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(

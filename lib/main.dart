@@ -687,7 +687,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         style: SegmentedButton.styleFrom(
                           selectedBackgroundColor: brandBlue,
                           selectedForegroundColor: brandInk,
-                          side: const BorderSide(color: brandBlueDark),
+                          side: BorderSide(color: context.accent),
                         ),
                         segments: const [
                           ButtonSegment(value: 'ka', label: Text('ქართული')),
@@ -784,8 +784,7 @@ class _HomeScreenState extends State<HomeScreen> {
           leading: IconButton(
             key: const ValueKey('home-calendar-shortcut'),
             tooltip: context.l10n.academicCalendar,
-            icon:
-                const Icon(Icons.calendar_month_outlined, color: brandBlueDark),
+            icon: Icon(Icons.calendar_month_outlined, color: context.accent),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -830,29 +829,29 @@ class HomeNavigationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => NavigationBar(
-      selectedIndex: selectedIndex,
-      onDestinationSelected: onDestinationSelected,
-      destinations: [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined, color: brandBlueDark),
-          selectedIcon: Icon(Icons.home_rounded, color: brandBlueDark),
-          label: context.l10n.navHome,
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.forum_outlined, color: brandBlueDark),
-          selectedIcon: Icon(Icons.forum_rounded, color: brandBlueDark),
-          label: context.l10n.navCommunity,
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.auto_awesome_outlined, color: brandBlueDark),
-          selectedIcon: Icon(Icons.auto_awesome, color: brandBlueDark),
-          label: context.l10n.navAskAi,
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.person_outline_rounded, color: brandBlueDark),
-          selectedIcon: Icon(Icons.person_rounded, color: brandBlueDark),
-          label: context.l10n.navProfile,
-        ),
-      ],
-    );
+        selectedIndex: selectedIndex,
+        onDestinationSelected: onDestinationSelected,
+        destinations: [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined, color: context.accent),
+            selectedIcon: Icon(Icons.home_rounded, color: context.accent),
+            label: context.l10n.navHome,
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.forum_outlined, color: context.accent),
+            selectedIcon: Icon(Icons.forum_rounded, color: context.accent),
+            label: context.l10n.navCommunity,
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.auto_awesome_outlined, color: context.accent),
+            selectedIcon: Icon(Icons.auto_awesome, color: context.accent),
+            label: context.l10n.navAskAi,
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline_rounded, color: context.accent),
+            selectedIcon: Icon(Icons.person_rounded, color: context.accent),
+            label: context.l10n.navProfile,
+          ),
+        ],
+      );
 }
