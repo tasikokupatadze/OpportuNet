@@ -5,6 +5,7 @@ Creates an authenticated in-app notification record and sends opted-in phones/br
 FILES
   index.js: Firestore creation triggers and FCM delivery.
   notification-logic.js: Payload creation and validation.
+  opportunity-digest.js: Texts and interest matching for the daily new-opportunities push.
   test/notification-logic.test.js: Unit tests.
   firestore-notifications.rules.fragment: Matches to merge into existing rules.
   package.json / package-lock.json: Isolated Node 22 functions codebase.

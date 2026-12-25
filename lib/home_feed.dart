@@ -305,7 +305,13 @@ double _costValue(String cost) {
 class HomeFeed extends StatefulWidget {
   final bool isOrganizer;
 
-  const HomeFeed({super.key, required this.isOrganizer});
+  final SortBy initialSort;
+
+  const HomeFeed({
+    super.key,
+    required this.isOrganizer,
+    this.initialSort = SortBy.deadline,
+  });
 
   @override
   State<HomeFeed> createState() => _HomeFeedState();
@@ -320,7 +326,7 @@ class _HomeFeedState extends State<HomeFeed> {
 
   String _query = "";
   CostFilter _cost = CostFilter.any;
-  SortBy _sort = SortBy.deadline;
+  late SortBy _sort = widget.initialSort;
   FeedLayout _layout = FeedLayout.grid;
   int? _myAge;
   bool _savedOnly = false;

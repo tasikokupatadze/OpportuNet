@@ -271,3 +271,76 @@ exports.sendDeadlineReminders = onSchedule({
   if (refused) logger.error('Some reminders were refused and will not be retried.', { count: refused });
   if (incomplete) throw new Error('Some deadline reminders need a retry.');
 });
+
+// ---------------------------------------------------------------------------
+// New opportunities, once a day at 18:00 Tbilisi time: one push per student
+// about the listings published since yesterday's, matched to the interests on
+// their profile. Push-only, like the reminders, because it is personal.
+const { newListing, listingsFor, digestMessage } = require('./opportunity-digest');
+
+exports.sendNewOpportunities = onSchedule({
+  schedule: 'every day 18:00', timeZone: 'Asia/Tbilisi', region,
+  timeoutSeconds: 540, memory: '256MiB', retryCount: 1,
+}, async (event) => {
+  const now = new Date(event.scheduleTime);
+  // shortcut: a listing is new for exactly one run, so a day whose run and
+  // retry both fail is skipped; store the last run's time if that ever matters.
+  const listings = [];
+  for (const section of SECTIONS) {
+    const snap = await db.collection(section).get();
+    for (const doc of snap.docs) {
+      const listing = newListing(section, doc.id, doc.data(), now);
+      if (listing) listings.push(listing);
+    }
+  }
+  if (!listings.length) return;
+
+  // Where a run that crashed stopped, so its retry does not push twice.
+  const stateRef = db.collection('_notificationDelivery').doc('newOpportunities');
+  const run = now.toISOString();
+  const state = (await stateRef.get()).data();
+  if (state?.run === run && state.done) return;
+  let cursor = state?.run === run ? state.cursor : null;
+  let pushes = 0;
+  let failed = 0;
+  for (;;) {
+    let query = db.collectionGroup('notificationDevices')
+      .orderBy(FieldPath.documentId()).limit(500);
+    if (cursor) query = query.startAfter(db.doc(cursor));
+    const page = await query.get();
+    const devices = page.docs.map((doc) => ({
+      ref: doc.ref, ...deviceCandidate(doc.ref.path, doc.data(), null),
+    })).filter((device) => device.token);
+    const interests = new Map(await Promise.all(
+      [...new Set(devices.map((device) => device.uid))].map(async (uid) =>
+        [uid, (await db.collection('users').doc(uid).get()).get('interests')])));
+
+    // Students who get the same text share one send.
+    const groups = new Map();
+    for (const device of devices) {
+      const wanted = interests.get(device.uid);
+      const matches = listingsFor(listings, device.uid, wanted);
+      if (!matches.length) continue;
+      const personal = Array.isArray(wanted) && wanted.length > 0;
+      const message = digestMessage(matches, personal, device.lang);
+      const key = JSON.stringify(message);
+      if (!groups.has(key)) groups.set(key, { message, byToken: new Map() });
+      groups.get(key).byToken.set(device.token, device.ref);
+    }
+    for (const { message, byToken } of groups.values()) {
+      const send = (tokens) => getMessaging().sendEachForMulticast({ ...message, tokens });
+      const removeInvalid = (token) => removeInvalidDevice(byToken.get(token), token);
+      const tokens = [...byToken.keys()];
+      const first = await deliverToTokens(tokens, null, send, removeInvalid);
+      const second = await deliverToTokens(tokens, first.retry, send, removeInvalid);
+      pushes += first.delivered + second.delivered;
+      failed += second.retry.length + first.undeliverable + second.undeliverable;
+    }
+    if (page.size < 500) break;
+    cursor = page.docs[page.docs.length - 1].ref.path;
+    await stateRef.set({ run, cursor });
+  }
+  await stateRef.set({ run, done: true });
+  logger.info('New opportunity delivery finished.', { listings: listings.length, pushes });
+  if (failed) logger.error('Some new opportunity pushes were not delivered.', { count: failed });
+});

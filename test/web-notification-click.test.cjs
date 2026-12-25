@@ -73,3 +73,10 @@ test('non-FCM notifications are left to their own handler', async () => {
   assert(!worker.calls.includes('stop'));
   assert(!worker.calls.some(call => Array.isArray(call) && call[0] === 'open'));
 });
+
+test('an opportunity alert keeps its section, which the app needs to open it', async () => {
+  const worker = runWorker();
+  await worker.click({data: {type: 'opportunity', section: 'camps', targetId: 'abc'}});
+  const [, url] = worker.calls.find((call) => call[0] === 'open');
+  assert.equal(new URL(url).searchParams.get('section'), 'camps');
+});

@@ -26,7 +26,7 @@ self.addEventListener('notificationclick', (event) => {
       // Invalid links fall back to this application's origin.
     }
   }
-  for (const key of ['notificationId', 'type', 'targetId', 'eventDate']) {
+  for (const key of ['notificationId', 'type', 'section', 'targetId', 'eventDate']) {
     if (typeof data[key] === 'string' && data[key]) {
       destination.searchParams.set(key, data[key]);
     }

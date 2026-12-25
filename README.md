@@ -9,7 +9,7 @@ Built with Flutter and Firebase for Android, iOS, and the web. The web build is 
 - **Find opportunities:** Browse exchange programs, national and international olympiads, volunteering, camps, scholarships, and grants. Filter by subject, save listings, and keep track of deadlines.
 - **Plan what to study next:** Explore specialized schools and roadmaps organized by subject or goal.
 - **Connect with other students:** Share posts, comment, and discover what others are working on.
-- **Stay on top of dates:** Check the shared academic calendar and receive in-app and push alerts for new posts, calendar events, and upcoming deadlines for saved opportunities.
+- **Stay on top of dates:** Check the shared academic calendar and receive in-app and push alerts for new posts and calendar events, a daily push about new opportunities that match your interests, and reminders before the deadlines of saved ones.
 - **Ask AI:** Get answers to questions in chat. Organizers can also use AI to draft listings; automatically collected drafts go into a review queue before publication.
 
 ## Project structure

@@ -1866,7 +1866,7 @@ abstract class AppLocalizations {
   /// No description provided for @alertsOffBody.
   ///
   /// In en, this message translates to:
-  /// **'Get an alert when someone adds a post or an academic calendar event.'**
+  /// **'Get an alert for new posts and calendar events, a daily summary of new opportunities, and deadline reminders for the ones you save.'**
   String get alertsOffBody;
 
   /// No description provided for @updatingAlerts.

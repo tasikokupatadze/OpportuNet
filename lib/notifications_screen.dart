@@ -7,7 +7,8 @@ import 'app_ui.dart';
 import 'calendar.dart';
 import 'community_feed.dart';
 // Prefixed: community_feed.dart has its own kCategories.
-import 'home_feed.dart' as home show kCategories, kCategoryField;
+import 'home_feed.dart' as home
+    show HomeFeed, SortBy, kCategories, kCategoryField;
 import 'moderation.dart';
 import 'notification_service.dart';
 import 'notification_widgets.dart';
@@ -60,6 +61,22 @@ Future<void> openAppNotification(
   // They are push-only, so there is no inbox entry to mark as read.
   if (type == 'opportunity') {
     await openOpportunity(context, data['section']?.toString() ?? '', targetId);
+    return;
+  }
+  // Several new listings at once (sendNewOpportunities), also push-only.
+  if (type == 'opportunities') {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        appBar: AppBar(centerTitle: true, title: const AppLogo()),
+        body: const SafeArea(
+          top: false,
+          child: home.HomeFeed(
+            isOrganizer: false,
+            initialSort: home.SortBy.newest,
+          ),
+        ),
+      ),
+    ));
     return;
   }
   if (targetId.isEmpty ||

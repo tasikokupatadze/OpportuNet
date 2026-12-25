@@ -952,7 +952,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alertsOffBody =>
-      'Get an alert when someone adds a post or an academic calendar event.';
+      'Get an alert for new posts and calendar events, a daily summary of new opportunities, and deadline reminders for the ones you save.';
 
   @override
   String get updatingAlerts => 'Updating alerts…';
