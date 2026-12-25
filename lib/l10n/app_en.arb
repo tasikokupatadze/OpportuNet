@@ -114,6 +114,7 @@
   "thinking": "Thinking…",
   "noAnswer": "Couldn't get an answer. Check your connection and ask again.",
   "aiDailyLimit": "You've used all of today's AI questions. Please come back tomorrow.",
+  "aiNotSent": "Not sent: sharing data with Ask AI is turned off in Settings.",
   "starterSummer": "Which summer programs should I apply to this year?",
   "starterScholarships": "Which scholarships cover full tuition abroad?",
   "starterSat": "How do I prepare for the SAT from Georgia?",

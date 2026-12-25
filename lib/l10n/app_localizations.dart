@@ -783,6 +783,12 @@ abstract class AppLocalizations {
   /// **'You\'ve used all of today\'s AI questions. Please come back tomorrow.'**
   String get aiDailyLimit;
 
+  /// No description provided for @aiNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: sharing data with Ask AI is turned off in Settings.'**
+  String get aiNotSent;
+
   /// No description provided for @starterSummer.
   ///
   /// In en, this message translates to:

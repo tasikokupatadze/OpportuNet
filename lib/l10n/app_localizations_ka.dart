@@ -365,6 +365,10 @@ class AppLocalizationsKa extends AppLocalizations {
       'დღევანდელი შეკითხვების ლიმიტი ამოიწურა. სცადეთ ხვალ.';
 
   @override
+  String get aiNotSent =>
+      'არ გაიგზავნა: AI-სთვის მონაცემების გაზიარება პარამეტრებში გამორთულია.';
+
+  @override
   String get starterSummer =>
       'რომელ საზაფხულო პროგრამებზე ღირს წელს განაცხადის შეტანა?';
 

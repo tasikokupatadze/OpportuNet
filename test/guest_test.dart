@@ -101,10 +101,13 @@ void main() {
     await tester.tap(find.text('Allow'));
     await tester.pumpAndSettle();
     expect(isOn(), isTrue);
+    expect(await aiConsentGiven('a'), isTrue);
 
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     expect(isOn(), isFalse);
+    // A question already on its way checks this just before it is sent.
+    expect(await aiConsentGiven('a'), isFalse);
     // Ask AI asks again before it sends anything.
     final asked = hasAiConsent(tester.element(find.byType(Switch)), 'a');
     await tester.pumpAndSettle();
