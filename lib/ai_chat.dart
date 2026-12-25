@@ -30,6 +30,9 @@ String _chatIdOf(_Msg doc) =>
 /// Stored when callAI answers 429: the student used up today's questions.
 const _limitReply = 'API Error 429';
 
+/// Stored when AI sharing was turned off before a question went out.
+const _notSentReply = 'Error: AI sharing is off';
+
 bool _isErrorReply(String reply) =>
     reply.startsWith('Error') || reply.startsWith('API Error');
 
@@ -51,6 +54,11 @@ String _chatTitle(List<_Msg> newestFirst) {
 
 String _consentKey(String uid) => 'ai_consent_$uid';
 
+/// Whether this account currently allows sending to the AI provider, without
+/// asking. Settings can withdraw it at any time, also while a question waits.
+Future<bool> aiConsentGiven(String uid) async =>
+    (await SharedPreferences.getInstance()).getBool(_consentKey(uid)) ?? false;
+
 /// Asks once per account before anything is sent to the AI provider.
 Future<bool> hasAiConsent(BuildContext context, String uid) => askOnce(
       context,
@@ -70,10 +78,7 @@ class AiConsentTile extends StatefulWidget {
 }
 
 class _AiConsentTileState extends State<AiConsentTile> {
-  Future<bool> _allowed() async =>
-      (await SharedPreferences.getInstance())
-          .getBool(_consentKey(widget.uid)) ??
-      false;
+  Future<bool> _allowed() => aiConsentGiven(widget.uid);
 
   Future<void> _change(bool allow) async {
     if (allow) {
@@ -289,6 +294,13 @@ class _AiChatState extends State<AiChat> {
       int size() => history.fold(0, (n, m) => n + '${m['content']}'.length);
       while (size() > 50000 && history.length > 2) {
         history.removeAt(1);
+      }
+
+      // Sharing can be turned off in Settings while the work above runs:
+      // check again so nothing leaves the device after that.
+      if (!await aiConsentGiven(widget.uid)) {
+        await docRef.update({'aiResponse': _notSentReply});
+        return;
       }
 
       // The AI endpoint checks this token so only signed-in users can use it.
@@ -702,7 +714,9 @@ class _MessagePair extends StatelessWidget {
             child: Text(
               aiResponse == _limitReply
                   ? context.l10n.aiDailyLimit
-                  : context.l10n.noAnswer,
+                  : aiResponse == _notSentReply
+                      ? context.l10n.aiNotSent
+                      : context.l10n.noAnswer,
               style: TextStyle(color: colors.error),
             ),
           )

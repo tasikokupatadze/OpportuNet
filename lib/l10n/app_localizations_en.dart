@@ -365,6 +365,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'You\'ve used all of today\'s AI questions. Please come back tomorrow.';
 
   @override
+  String get aiNotSent =>
+      'Not sent: sharing data with Ask AI is turned off in Settings.';
+
+  @override
   String get starterSummer =>
       'Which summer programs should I apply to this year?';
 
