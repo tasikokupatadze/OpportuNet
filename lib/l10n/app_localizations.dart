@@ -129,11 +129,7 @@ abstract class AppLocalizations {
   /// **'Academic calendar'**
   String get academicCalendar;
 
-  /// No description provided for @tryAgain.
-  ///
-  /// In en, this message translates to:
-  /// **'Try again'**
-/// No description provided for @resendVerification.
+  /// No description provided for @resendVerification.
   ///
   /// In en, this message translates to:
   /// **'Send the email again'**
@@ -145,6 +141,10 @@ abstract class AppLocalizations {
   /// **'Email sent. Check your inbox, and your spam folder too.'**
   String get verificationSent;
 
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
   String get tryAgain;
 
   /// No description provided for @cancel.

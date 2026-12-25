@@ -26,14 +26,14 @@ class AppLocalizationsKa extends AppLocalizations {
   String get academicCalendar => 'აკადემიური კალენდარი';
 
   @override
-  String get tryAgain => 'სცადეთ თავიდან';
-
-  @override
   String get resendVerification => 'წერილის ხელახლა გაგზავნა';
 
   @override
   String get verificationSent =>
       'წერილი გაიგზავნა. შეამოწმეთ ინბოქსი და სპამის საქაღალდეც.';
+
+  @override
+  String get tryAgain => 'სცადეთ თავიდან';
 
   @override
   String get cancel => 'გაუქმება';
