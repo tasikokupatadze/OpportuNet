@@ -41,6 +41,12 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 
 flutter:
+  config:
+    # Flutter's UIScene conversion loads plugins too late for this
+    # firebase_messaging version, so iPhones never get a push token.
+    # Remove once firebase_messaging is 16.7.1 or later; apps built with the
+    # iOS 27 SDK need the conversion.
+    enable-uiscene-migration: false
   generate: true
   uses-material-design: true
 

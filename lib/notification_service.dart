@@ -22,6 +22,10 @@ Future<void> opportunetMessagingBackgroundHandler(RemoteMessage message) async {
   // Do not display another local notification here: that would duplicate it.
 }
 
+/// This device's platform as firestore.rules spells it (iOS.name is "iOS").
+String get pushPlatform =>
+    kIsWeb ? 'web' : defaultTargetPlatform.name.toLowerCase();
+
 class NotificationService extends ChangeNotifier {
   NotificationService._();
   static final instance = NotificationService._();
@@ -162,9 +166,7 @@ class NotificationService extends ChangeNotifier {
       }
       if (kIsWeb && _vapidKey.isEmpty) return;
       _wantsAlerts = true;
-      final token = await _messaging
-          .getToken(vapidKey: kIsWeb ? _vapidKey : null)
-          .timeout(_networkWait);
+      final token = await _pushToken().timeout(_networkWait);
       if (token == null || !_canRegister(user.uid, session)) return;
       await _registerToken(user.uid, session, token).timeout(_networkWait);
     } catch (_) {
@@ -182,6 +184,19 @@ class NotificationService extends ChangeNotifier {
         notifyListeners();
       }
     }
+  }
+
+  /// Apple hands out its own token a moment after launch, and Firebase throws
+  /// when asked for one before that. Callers bound the wait with a timeout.
+  Future<String?> _pushToken() async {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      for (var tries = 0;
+          tries < 20 && await _messaging.getAPNSToken() == null;
+          tries++) {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+    }
+    return _messaging.getToken(vapidKey: kIsWeb ? _vapidKey : null);
   }
 
   Future<void> enable() async {
@@ -214,9 +229,7 @@ class NotificationService extends ChangeNotifier {
         throw StateError(
             'Notifications are blocked. Allow them in your browser or phone settings, then try again.');
       }
-      final token = await _messaging
-          .getToken(vapidKey: kIsWeb ? _vapidKey : null)
-          .timeout(_networkWait);
+      final token = await _pushToken().timeout(_networkWait);
       if (!_canRegister(uid, session)) return;
       if (token == null) {
         throw StateError(
@@ -232,7 +245,7 @@ class NotificationService extends ChangeNotifier {
             ? e.message.toString()
             : 'Could not enable alerts. Check your connection and notification setup, then try again.';
         _cleanUpFailedAttempt(uid);
-        debugPrint('Enable notifications failed: ${e.runtimeType}');
+        debugPrint('Enable notifications failed: $e');
       }
     } finally {
       if (_isCurrent(uid, session)) {
@@ -277,7 +290,7 @@ class NotificationService extends ChangeNotifier {
         if (!_canRegister(uid, session)) return;
         await _deviceRef(uid, token).set({
           'token': token,
-          'platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
+          'platform': pushPlatform,
           'lang': _lang,
           'updatedAt': FieldValue.serverTimestamp(),
         });
