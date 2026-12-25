@@ -44,16 +44,29 @@ class _AuthGateState extends State<AuthGate> {
   }
 }
 
+/// The screen for an account that has not confirmed its email, with [check]
+/// in place of the Firebase lookup.
+@visibleForTesting
+Widget checkProfileScreen(
+        User user, Future<bool> Function({bool refresh}) check) =>
+    _CheckProfile(key: ValueKey(user.uid), user: user, check: check);
+
 class _CheckProfile extends StatefulWidget {
-  const _CheckProfile({required super.key, required this.user});
+  const _CheckProfile({required super.key, required this.user, this.check});
   final User user;
+
+  /// Replaced in tests.
+  final Future<bool> Function({bool refresh})? check;
 
   @override
   State<_CheckProfile> createState() => _CheckProfileState();
 }
 
 class _CheckProfileState extends State<_CheckProfile> {
-  late Future<bool> _allowed = _check();
+  late Future<bool> _allowed = _run();
+
+  Future<bool> _run({bool refresh = false}) =>
+      (widget.check ?? _check)(refresh: refresh);
   bool _sending = false;
 
   /// Sends the confirmation email again. Without this a student who lost
@@ -115,14 +128,16 @@ class _CheckProfileState extends State<_CheckProfile> {
                     : context.l10n.verifyEmailFirst),
                 TextButton(
                   onPressed: () =>
-                      setState(() => _allowed = _check(refresh: true)),
+                      setState(() => _allowed = _run(refresh: true)),
                   child: Text(context.l10n.tryAgain),
                 ),
-                if (!snapshot.hasError)
-                  TextButton(
-                    onPressed: _sending ? null : _resend,
-                    child: Text(context.l10n.resendVerification),
-                  ),
+                // Also when the profile did not load: sending the email
+                // does not need it, and a flaky connection must not leave
+                // the student without a way to get a new one.
+                TextButton(
+                  onPressed: _sending ? null : _resend,
+                  child: Text(context.l10n.resendVerification),
+                ),
                 TextButton(
                   onPressed: () async {
                     try {
