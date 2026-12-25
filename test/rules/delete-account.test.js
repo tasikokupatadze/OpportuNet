@@ -79,3 +79,48 @@ test('deletes everything about one student and nothing about others', async () =
     }
   }
 });
+
+test('a listing the organizer deletes mid-run does not stop the deletion', async () => {
+  await db.doc('users/org').set({ name: 'Ana', role: 'organizer' });
+  await db.doc('olympiads/kept').set({ title: 'Kept', createdBy: 'org' });
+  await db.doc('olympiads/vanishing').set({ title: 'Gone', createdBy: 'org' });
+  // The organizer deletes one listing right after the query found it.
+  const racing = new Proxy(db, {
+    get(target, name) {
+      if (name !== 'collection') return Reflect.get(target, name).bind?.(target) ?? target[name];
+      return (path) => {
+        const real = target.collection(path);
+        if (path !== 'olympiads') return real;
+        return { where: (...args) => ({ limit: (n) => ({ get: async () => {
+          const page = await real.where(...args).limit(n).get();
+          await target.doc('olympiads/vanishing').delete();
+          return page;
+        } }) }) };
+      };
+    },
+  });
+  const log = [];
+  await deleteAccountData({ ...services(log), db: racing }, 'org');
+  assert.deepEqual(log, ['file profile_images/org.jpg', 'auth org']);
+  assert.deepEqual(await read('olympiads/kept'), { title: 'Kept' });
+  assert.equal(await read('olympiads/vanishing'), undefined);
+  assert.equal(await read('users/org'), undefined);
+});
+
+test('the profile is marked before anything else is deleted', async () => {
+  await db.doc('users/mark').set({ name: 'Gio', role: 'user' });
+  await db.doc('posts/markpost').set({ userId: 'mark' });
+  let markedFirst;
+  const watching = new Proxy(db, {
+    get(target, name) {
+      if (name !== 'recursiveDelete') return Reflect.get(target, name).bind?.(target) ?? target[name];
+      return async (ref) => {
+        markedFirst ??= (await target.doc('users/mark').get()).get('deletingAccount') === true;
+        return target.recursiveDelete(ref);
+      };
+    },
+  });
+  await deleteAccountData({ ...services([]), db: watching }, 'mark');
+  assert.equal(markedFirst, true);
+  assert.equal(await read('users/mark'), undefined);
+});
