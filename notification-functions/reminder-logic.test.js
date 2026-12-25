@@ -48,7 +48,7 @@ test('scheduled retry sends only failed reminder devices', async () => {
     assert.deepStrictEqual(group, ['temporary']);
     return { responses: [{ success: true }] };
   }, assert.fail);
-  assert.deepStrictEqual(second, { delivered: 1, retry: [] });
+  assert.deepStrictEqual(second, { delivered: 1, retry: [], undeliverable: 0 });
 });
 
 test('a failed multicast remains eligible for retry', async () => {
@@ -59,5 +59,12 @@ test('a failed multicast remains eligible for retry', async () => {
     assert.deepStrictEqual(group, tokens);
     return { responses: group.map(() => ({ success: true })) };
   }, assert.fail);
-  assert.deepStrictEqual(second, { delivered: 2, retry: [] });
+  assert.deepStrictEqual(second, { delivered: 2, retry: [], undeliverable: 0 });
+});
+
+test('a send that cannot succeed is counted, not retried or hidden', async () => {
+  const result = await deliverToTokens(['bad'], null, async () => ({ responses: [
+    { success: false, error: { code: 'messaging/invalid-argument' } },
+  ] }), assert.fail);
+  assert.deepStrictEqual(result, { delivered: 0, retry: [], undeliverable: 1 });
 });

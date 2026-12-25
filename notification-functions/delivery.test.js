@@ -116,3 +116,37 @@ test('re-saving a bookmark mid-send does not stop other reminders', async () => 
   assert.deepStrictEqual(received, { 'phone-a': 1, 'phone-b': 1 });
   assert.strictEqual(db.data('users/b/savedOpportunities/camps_x').lastReminderDays, 7);
 });
+
+test('a bookmark re-saved mid-send keeps the devices left to retry', async () => {
+  const saved = { key: 'camps/x', lang: 'en' };
+  const db = new FakeFirestore({
+    'camps/x': { title: 'Camp', deadline: '2026-12-01' },
+    'users/a/savedOpportunities/camps_x': saved,
+    'users/a/notificationDevices/1': device('phone-a'),
+  });
+  const { send } = fcm({ 'phone-a': 'messaging/server-unavailable' });
+  const { sendDeadlineReminders } = load(db, async (message) => {
+    db.write('users/a/savedOpportunities/camps_x', saved);
+    return send(message);
+  });
+  await assert.rejects(sendDeadlineReminders.run({ scheduleTime: '2026-11-24T06:00:00Z' }),
+    /need a retry/);
+  const retry = db.data('users/a/savedOpportunities/camps_x').reminderRetry;
+  assert.strictEqual(retry.days, 7);
+  assert.strictEqual(retry.tokens.length, 1);
+});
+
+test('a bookmark removed mid-send is not brought back', async () => {
+  const db = new FakeFirestore({
+    'camps/x': { title: 'Camp', deadline: '2026-12-01' },
+    'users/a/savedOpportunities/camps_x': { key: 'camps/x', lang: 'en' },
+    'users/a/notificationDevices/1': device('phone-a'),
+  });
+  const { send } = fcm();
+  const { sendDeadlineReminders } = load(db, async (message) => {
+    await db.doc('users/a/savedOpportunities/camps_x').delete();
+    return send(message);
+  });
+  await sendDeadlineReminders.run({ scheduleTime: '2026-11-24T06:00:00Z' });
+  assert.strictEqual(db.data('users/a/savedOpportunities/camps_x'), undefined);
+});
