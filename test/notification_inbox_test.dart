@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:opportunet/moderation.dart';
 import 'package:opportunet/notifications_screen.dart';
 
 // No Firebase app or platform channels are initialized by these tests.
@@ -33,6 +34,13 @@ void main() {
     final unread = notificationsForUser(recent, 'alice',
         excludeIds: {'new-event', 'notification-outside-recent-window'});
     expect(unread.map((doc) => doc.id), ['older-post']);
+  });
+
+  test('inbox and bell omit updates from blocked users', () {
+    blockedUsers.value = {'alice'};
+    addTearDown(() => blockedUsers.value = {});
+    final visible = notificationsForUser(recent, 'bob');
+    expect(visible.map((doc) => doc.id), ['older-post']);
   });
 
   test('switching accounts computes an independent unread count', () {

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'activitydetails.dart';
 import 'app_ui.dart';
 import 'extracurriculars.dart';
+import 'moderation.dart';
 import 'opportunity_stats.dart';
 import 'pending_opportunities.dart';
 import 'roadmaps.dart';
@@ -760,6 +761,15 @@ class _HomeFeedState extends State<HomeFeed> {
               context,
               MaterialPageRoute(
                   builder: (_) => const PendingOpportunitiesScreen()),
+            ),
+          ),
+        if (widget.isOrganizer)
+          IconButton(
+            tooltip: context.l10n.reports,
+            icon: const Icon(Icons.flag_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ReportsScreen()),
             ),
           ),
         if (widget.isOrganizer)

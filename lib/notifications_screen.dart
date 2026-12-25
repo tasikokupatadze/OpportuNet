@@ -8,6 +8,7 @@ import 'calendar.dart';
 import 'community_feed.dart';
 // Prefixed: community_feed.dart has its own kCategories.
 import 'home_feed.dart' as home show kCategories, kCategoryField;
+import 'moderation.dart';
 import 'notification_service.dart';
 import 'notification_widgets.dart';
 import 'saved_opportunities.dart' show kIdField;
@@ -22,7 +23,9 @@ List<QueryDocumentSnapshot<Map<String, dynamic>>> notificationsForUser(
 }) =>
     docs
         .where((doc) =>
-            doc.data()['actorId'] != uid && !excludeIds.contains(doc.id))
+            doc.data()['actorId'] != uid &&
+            !blockedUsers.value.contains(doc.data()['actorId']) &&
+            !excludeIds.contains(doc.id))
         .toList();
 
 Stream<QuerySnapshot<Map<String, dynamic>>> recentNotifications() =>
@@ -274,7 +277,8 @@ class _NotificationInboxState extends State<_NotificationInbox> {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: NotificationService.instance,
+        animation:
+            Listenable.merge([NotificationService.instance, blockedUsers]),
         builder: (context, _) {
           final service = NotificationService.instance;
           return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(

@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:http/http.dart' as httpai;
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'app_ui.dart';
@@ -43,6 +44,42 @@ Map<String, List<_Msg>> _groupChats(List<_Msg> newestFirst) {
 String _chatTitle(List<_Msg> newestFirst) {
   final first = (newestFirst.last.data()['text'] as String? ?? '').trim();
   return first.isEmpty ? 'New chat' : first.replaceAll(RegExp(r'\s+'), ' ');
+}
+
+/// Asks once per account before anything is sent to the AI provider.
+Future<bool> hasAiConsent(BuildContext context, String uid) async {
+  final prefs = await SharedPreferences.getInstance();
+  final key = 'ai_consent_$uid';
+  if (prefs.getBool(key) ?? false) return true;
+  if (!context.mounted) return false;
+  final allowed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: Text(context.l10n.aiConsentTitle),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(context.l10n.aiConsentBody),
+          const SizedBox(height: 12),
+          const LegalText(prefix: ''),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(context.l10n.notNow),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(context.l10n.allow),
+        ),
+      ],
+    ),
+  );
+  if (allowed != true) return false;
+  await prefs.setBool(key, true);
+  return true;
 }
 
 class AiChat extends StatefulWidget {
@@ -168,7 +205,7 @@ class _AiChatState extends State<AiChat> {
 
   Future<void> _send([String? preset]) async {
     final text = (preset ?? _input.text).trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || !await hasAiConsent(context, widget.uid)) return;
     final chatId = _chatId; // the user may switch chats while we wait
     _input.clear();
 

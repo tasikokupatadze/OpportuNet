@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'userprofile.dart';
 import 'commentssheet.dart';
 import 'createpost.dart';
+import 'moderation.dart';
 
 const kAccent = brandBlue;
 const kAccentDark = brandBlueDark;
@@ -52,8 +53,17 @@ class _CommunityFeedState extends State<CommunityFeed> {
       .orderBy('timestamp', descending: true)
       .snapshots();
 
+  void _onBlockedChanged() => setState(() {});
+
+  @override
+  void initState() {
+    super.initState();
+    blockedUsers.addListener(_onBlockedChanged);
+  }
+
   @override
   void dispose() {
+    blockedUsers.removeListener(_onBlockedChanged);
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -99,7 +109,11 @@ class _CommunityFeedState extends State<CommunityFeed> {
           child: StreamBuilder<QuerySnapshot>(
             stream: _postsStream,
             builder: (context, snapshot) {
-              final all = snapshot.data?.docs ?? [];
+              final all = <QueryDocumentSnapshot>[
+                for (final d in snapshot.data?.docs ?? [])
+                  if (!blockedUsers.value.contains((d.data() as Map)["userId"]))
+                    d,
+              ];
               final counts = <String, int>{"All": all.length};
               for (final d in all) {
                 final c = categoryOf(
@@ -620,6 +634,14 @@ class PostCard extends StatelessWidget {
                       _openProfile(context, userId);
                       return;
                     }
+                    if (v == "report") {
+                      await reportContent(context, ref.path, userId);
+                      return;
+                    }
+                    if (v == "block") {
+                      await blockUser(context, ref.path, userId);
+                      return;
+                    }
 
                     if (v == "delete" && user != null) {
                       if (user.uid != userId && !isOrganizer) return;
@@ -673,6 +695,12 @@ class PostCard extends StatelessWidget {
                       value: "profile",
                       child: Text(context.l10n.viewProfile),
                     ),
+                    if (user?.uid != userId && userId.isNotEmpty) ...[
+                      PopupMenuItem(
+                          value: "report", child: Text(context.l10n.report)),
+                      PopupMenuItem(
+                          value: "block", child: Text(context.l10n.blockUser)),
+                    ],
                     if (user?.uid == userId || isOrganizer)
                       PopupMenuItem(
                           value: "delete", child: Text(context.l10n.delete)),

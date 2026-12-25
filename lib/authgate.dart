@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'delete_account.dart';
 import 'notification_service.dart';
 import 'login.dart';
 import 'main.dart';
@@ -108,6 +109,10 @@ class _CheckProfileState extends State<_CheckProfile> {
                     }
                   },
                   child: Text(context.l10n.logOut),
+                ),
+                TextButton(
+                  onPressed: () => confirmDeleteAccount(context),
+                  child: Text(context.l10n.deleteAccount),
                 ),
               ],
             ),

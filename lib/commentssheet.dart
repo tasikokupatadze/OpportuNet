@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'dart:async';
 
+import 'moderation.dart';
 import 'userprofile.dart';
 
 class CommentsSheet extends StatefulWidget {
@@ -86,7 +87,10 @@ class _CommentsSheetState extends State<CommentsSheet> {
   void initState() {
     super.initState();
     _loadUserRole();
+    blockedUsers.addListener(_onBlockedChanged);
   }
+
+  void _onBlockedChanged() => setState(() {});
 
   Future<void> _loadUserRole() async {
     final user = FirebaseAuth.instance.currentUser;
@@ -106,6 +110,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
 
   @override
   void dispose() {
+    blockedUsers.removeListener(_onBlockedChanged);
     _commentCtrl.dispose();
     super.dispose();
   }
@@ -116,6 +121,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
     if (user == null || _commentCtrl.text.trim().isEmpty) return;
 
     final commentText = _commentCtrl.text.trim();
+    if (rejectBlockedLanguage(context, commentText)) return;
     setState(() => _isSending = true);
 
     try {
@@ -200,6 +206,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
     controller.dispose();
 
     if (newText == null || newText == oldText || !mounted) return;
+    if (rejectBlockedLanguage(context, newText)) return;
 
     try {
       await _commentsRef.doc(commentId).update({
@@ -241,21 +248,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
     if (confirmed != true) return;
 
     try {
-      await FirebaseFirestore.instance.runTransaction((transaction) async {
-        final commentRef = _commentsRef.doc(commentId);
-        final commentDoc = await transaction.get(commentRef);
-
-        if (!commentDoc.exists) return;
-
-        transaction.delete(commentRef);
-
-        final postRef =
-            FirebaseFirestore.instance.collection("posts").doc(widget.postId);
-
-        transaction.update(postRef, {
-          "commentsCount": FieldValue.increment(-1),
-        });
-      });
+      await deleteCommentAt(_commentsRef.doc(commentId));
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -300,7 +293,12 @@ class _CommentsSheetState extends State<CommentsSheet> {
                       return const Center(child: CircularProgressIndicator());
                     }
 
-                    final comments = snapshot.data!.docs;
+                    final comments = [
+                      for (final d in snapshot.data!.docs)
+                        if (!blockedUsers.value
+                            .contains((d.data() as Map)["userId"]))
+                          d,
+                    ];
 
                     if (comments.isEmpty) {
                       return Center(child: Text(context.l10n.noCommentsYet));
@@ -383,16 +381,32 @@ class _CommentsSheetState extends State<CommentsSheet> {
                             ),
                           ),
                           subtitle: _commentBody(commentDoc.id, commentText),
-                          trailing: (isOwner || canDelete)
+                          trailing: (isOwner || canDelete || userId.isNotEmpty)
                               ? PopupMenuButton<String>(
                                   onSelected: (value) {
                                     if (value == "edit" && isOwner) {
                                       _editComment(commentDoc.id, commentText);
                                     } else if (value == "delete" && canDelete) {
                                       _deleteComment(commentDoc.id);
+                                    } else if (value == "report") {
+                                      reportContent(context,
+                                          commentDoc.reference.path, userId);
+                                    } else if (value == "block") {
+                                      blockUser(context,
+                                          commentDoc.reference.path, userId);
                                     }
                                   },
                                   itemBuilder: (context) => [
+                                    if (!isOwner && userId.isNotEmpty) ...[
+                                      PopupMenuItem(
+                                        value: "report",
+                                        child: Text(context.l10n.report),
+                                      ),
+                                      PopupMenuItem(
+                                        value: "block",
+                                        child: Text(context.l10n.blockUser),
+                                      ),
+                                    ],
                                     if (isOwner)
                                       PopupMenuItem(
                                         value: "edit",

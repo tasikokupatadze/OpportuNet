@@ -1121,4 +1121,110 @@ class AppLocalizationsEn extends AppLocalizations {
   String shareFoundOn(String url) {
     return 'Found on OpportuNet: $url';
   }
+
+  @override
+  String get report => 'Report';
+
+  @override
+  String get reportReasonTitle => 'Why are you reporting this?';
+
+  @override
+  String get reasonSpam => 'Spam or scam';
+
+  @override
+  String get reasonHarassment => 'Bullying or harassment';
+
+  @override
+  String get reasonInappropriate => 'Inappropriate content';
+
+  @override
+  String get reasonOther => 'Something else';
+
+  @override
+  String get reasonBlocked => 'Author was blocked';
+
+  @override
+  String get reportSent => 'Thanks. Our team will review this report.';
+
+  @override
+  String get reportFailed =>
+      'Couldn\'t send the report. Check your connection and try again.';
+
+  @override
+  String get blockUser => 'Block user';
+
+  @override
+  String get unblock => 'Unblock';
+
+  @override
+  String get blockUserBody =>
+      'You won\'t see this person\'s posts, comments or alerts, and our team will be told. You can unblock them in your profile settings.';
+
+  @override
+  String get block => 'Block';
+
+  @override
+  String get userBlocked => 'User blocked';
+
+  @override
+  String get blockFailed =>
+      'Couldn\'t update your blocked users. Check your connection and try again.';
+
+  @override
+  String get blockedUsers => 'Blocked users';
+
+  @override
+  String get noBlockedUsers => 'You haven\'t blocked anyone.';
+
+  @override
+  String get reports => 'Reports';
+
+  @override
+  String get noReports => 'No open reports.';
+
+  @override
+  String get reportedContentGone => 'This content was already deleted.';
+
+  @override
+  String get dismiss => 'Dismiss';
+
+  @override
+  String get contentNotAllowed =>
+      'This contains language that isn\'t allowed on OpportuNet. Please change it and try again.';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountBody =>
+      'This permanently deletes your profile, posts, comments, AI chats and saved items. This can\'t be undone.';
+
+  @override
+  String get accountDeleted => 'Your account was deleted.';
+
+  @override
+  String get deleteAccountFailed =>
+      'Couldn\'t finish deleting your account. Check your connection and try again.';
+
+  @override
+  String get continueWithApple => 'Continue with Apple';
+
+  @override
+  String get appleFailed => 'Couldn\'t sign in with Apple. Please try again.';
+
+  @override
+  String get continueAgreePrefix => 'By continuing, you agree to the ';
+
+  @override
+  String get aiConsentTitle => 'Before you use Ask AI';
+
+  @override
+  String get aiConsentBody =>
+      'To answer you, OpportuNet sends your question, recent messages from this chat, and the age and interests in your profile to Anthropic, the company that makes the Claude AI model. Please don\'t share anything you want to keep private.';
+
+  @override
+  String get allow => 'Allow';
+
+  @override
+  String get notNow => 'Not now';
 }

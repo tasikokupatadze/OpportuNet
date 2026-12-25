@@ -1,6 +1,9 @@
 import 'app_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import 'moderation.dart';
 
 class UserProfile extends StatelessWidget {
   final String uid;
@@ -16,6 +19,25 @@ class UserProfile extends StatelessWidget {
         backgroundColor: Theme.of(context).colorScheme.surface,
         title: Image.asset('assets/opportunet1.png', height: 60),
         centerTitle: true,
+        actions: [
+          if (uid != FirebaseAuth.instance.currentUser?.uid)
+            PopupMenuButton<String>(
+              onSelected: (value) async {
+                if (value == 'report') {
+                  await reportContent(context, 'users/$uid', uid);
+                } else if (await blockUser(context, 'users/$uid', uid) &&
+                    context.mounted) {
+                  Navigator.pop(context);
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                    value: 'report', child: Text(context.l10n.report)),
+                PopupMenuItem(
+                    value: 'block', child: Text(context.l10n.blockUser)),
+              ],
+            ),
+        ],
       ),
       body: StreamBuilder<DocumentSnapshot>(
         stream:

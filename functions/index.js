@@ -3,11 +3,14 @@ const {onRequest} = require("firebase-functions/v2/https");
 const logger = require("firebase-functions/logger");
 const {initializeApp} = require("firebase-admin/app");
 const {getAuth} = require("firebase-admin/auth");
+const {getFirestore} = require("firebase-admin/firestore");
+const {getStorage} = require("firebase-admin/storage");
 const cors = require("cors")({origin: true});
 const {defineSecret} = require("firebase-functions/params");
 
 const {draftMessages} = require("./opportunity-prompt");
 const {tbilisiDay} = require("./stats-logic");
+const {deleteUserData} = require("./delete-account");
 const {askClaude} = require("./claude");
 
 const ANTHROPIC_API_KEY = defineSecret("ANTHROPIC_API_KEY");
@@ -99,6 +102,35 @@ exports.callAI = onRequest(
         logger.error(error.message, {uid, status: error.status});
         // Details stay in the logs; the app only needs to know it failed.
         res.status(502).json({error: "AI request failed"});
+      }
+    });
+
+// Erases the signed-in caller's data, then their sign-in. The sign-in goes
+// last so the user can retry if anything before it fails.
+exports.deleteAccount = onRequest(
+    {timeoutSeconds: 300, cors: true},
+    async (req, res) => {
+      if (req.method !== "POST") {
+        return res.status(405).json({error: "Use POST"});
+      }
+      let uid;
+      try {
+        uid = await callerUid(req);
+      } catch (err) {
+        logger.warn("deleteAccount token rejected", {code: err.code});
+      }
+      if (!uid) return res.status(401).json({error: "Sign in required"});
+
+      try {
+        await deleteUserData(getFirestore(), getStorage().bucket(), uid);
+        await getAuth().deleteUser(uid);
+        res.json({deleted: true});
+      } catch (error) {
+        if (error.code === "auth/user-not-found") {
+          return res.json({deleted: true});
+        }
+        logger.error("deleteAccount failed", {uid, msg: error.message});
+        res.status(500).json({error: "Account deletion failed"});
       }
     });
 

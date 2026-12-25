@@ -1,4 +1,6 @@
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'l10n/app_localizations.dart';
 
@@ -123,5 +125,39 @@ class AppLogo extends StatelessWidget {
         height: height,
         fit: BoxFit.contain,
         semanticLabel: 'OpportuNet',
+      );
+}
+
+final termsUri = Uri.parse(
+    'https://docs.google.com/document/d/1mnCgKafSmjXpOZLhBrfHs9Dq5bXT9bx06oZ_BBjXV6k/edit?usp=sharing');
+final privacyUri = Uri.parse(
+    'https://docs.google.com/document/d/1ZVM54y9rXpq_vEWOW-5cO6KEZH0koECwn-ivQEDhuaw/edit?usp=sharing');
+
+/// "[prefix] Terms and Privacy Policy", with both names opening the document.
+class LegalText extends StatelessWidget {
+  final String prefix;
+  const LegalText({super.key, required this.prefix});
+
+  TextSpan _link(String text, Uri uri) => TextSpan(
+        text: text,
+        style: const TextStyle(
+          color: brandBlueDark,
+          fontWeight: FontWeight.bold,
+        ),
+        recognizer: TapGestureRecognizer()
+          ..onTap = () => launchUrl(uri, mode: LaunchMode.externalApplication),
+      );
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+        TextSpan(
+          style: const TextStyle(fontSize: 13),
+          children: [
+            TextSpan(text: prefix),
+            _link(context.l10n.terms, termsUri),
+            TextSpan(text: context.l10n.and),
+            _link(context.l10n.privacyPolicy, privacyUri),
+          ],
+        ),
       );
 }

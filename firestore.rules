@@ -102,6 +102,38 @@ service cloud.firestore {
         && request.resource.data.lang in ['en', 'ka'];
     }
 
+    // People a user has blocked. Private to that user, so nobody can see who
+    // blocked them; deliverNotificationPush (Admin SDK) reads uid.
+    match /users/{uid}/blockedUsers/{blockedId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && blockedId != uid
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == blockedId
+        && request.resource.data.createdAt == request.time;
+    }
+
+    // Reports of posts, comments and profiles. One per reporter and item, so
+    // reporting again replaces the earlier one. Organizers act on the path, so
+    // it may only point at community content.
+    match /reports/{reportId} {
+      allow read, delete: if isOrganizer();
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(
+          ['path', 'reportedUserId', 'reporterId', 'reason', 'createdAt'])
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.reportedUserId is string
+        && request.resource.data.reportedUserId.size() <= 128
+        && request.resource.data.path is string
+        && request.resource.data.path.matches(
+          '^(posts/[^/]+(/comments/[^/]+)?|users/[^/]+)$')
+        && reportId == request.auth.uid + '_'
+          + request.resource.data.path.replace('/', '_')
+        && request.resource.data.reason in
+          ['spam', 'harassment', 'inappropriate', 'other', 'blocked']
+        && request.resource.data.createdAt == request.time;
+    }
+
     match /posts/{postId} {
 
       // Allow changes only to the signed-in user's membership.

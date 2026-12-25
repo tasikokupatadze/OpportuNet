@@ -103,6 +103,13 @@ exports.deliverNotificationPush = onDocumentCreated({
   if (!state) return;
 
   try {
+    // People who blocked the author must not get their name in an alert.
+    const blockers = new Set();
+    if (notification.type === 'post') {
+      const blocks = await db.collectionGroup('blockedUsers')
+        .where('uid', '==', notification.actorId).get();
+      for (const block of blocks.docs) blockers.add(block.ref.parent.parent.id);
+    }
     let cursor = state.cursor;
     let complete = false;
     while (Date.now() - now < 8 * 60 * 1000) {
@@ -117,7 +124,7 @@ exports.deliverNotificationPush = onDocumentCreated({
       const unique = new Map();
       for (const doc of page.docs) {
         const candidate = deviceCandidate(doc.ref.path, doc.data(), notification.actorId);
-        if (candidate) {
+        if (candidate && !blockers.has(candidate.uid)) {
           const entry = unique.get(candidate.token);
           if (entry) entry.refs.push(doc.ref);
           else unique.set(candidate.token, { ...candidate, refs: [doc.ref] });
