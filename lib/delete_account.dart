@@ -17,14 +17,25 @@ bool confirmsWithPassword(User user) =>
 /// Confirms who the student is, then has the backend delete the account and
 /// everything in it (functions/delete-account.js). Throws when it did not
 /// finish; pressing the button again continues where it stopped.
-Future<void> deleteAccount(String? password) async {
-  final user = FirebaseAuth.instance.currentUser;
-  if (user == null) return;
-  await reauthenticate(user, password: password);
+///
+/// The named arguments are replaced in tests.
+Future<void> deleteAccount(
+  String? password, {
+  User? Function()? currentUser,
+  Future<void> Function(User user, {String? password}) confirm =
+      reauthenticate,
+  http.Client? client,
+  Future<void> Function()? signOut,
+}) async {
+  final user = (currentUser ?? () => FirebaseAuth.instance.currentUser)();
+  // Signed out elsewhere meanwhile: nothing was deleted, so never say it was.
+  if (user == null) throw StateError('No signed-in user');
+  await confirm(user, password: password);
   // A new token: the backend checks that the sign-in is minutes old.
   final token = await user.getIdToken(true);
+  final web = client ?? http.Client();
   try {
-    final response = await http.post(
+    final response = await web.post(
       Uri.parse(_deleteEndpoint),
       headers: {'Authorization': 'Bearer $token'},
     ).timeout(const Duration(minutes: 2));
@@ -34,11 +45,19 @@ Future<void> deleteAccount(String? password) async {
   } catch (_) {
     // The answer can get lost after the backend finished.
     if (!await _alreadyDeleted(user)) rethrow;
+  } finally {
+    if (client == null) web.close();
   }
+  // The account is gone now: a failed sign-out must not be reported as a
+  // failed deletion.
   try {
-    await NotificationService.instance.signOut();
+    await (signOut ?? NotificationService.instance.signOut)();
   } catch (_) {
-    await FirebaseAuth.instance.signOut();
+    try {
+      await FirebaseAuth.instance.signOut();
+    } catch (e) {
+      debugPrint('Sign-out after deletion failed: ${e.runtimeType}');
+    }
   }
 }
 
@@ -47,7 +66,9 @@ Future<bool> _alreadyDeleted(User user) async {
     await user.reload();
     return false;
   } on FirebaseAuthException catch (e) {
-    return e.code == 'user-not-found' || e.code == 'user-token-expired';
+    // Only this code proves the account is gone. An expired or revoked
+    // session (user-token-expired) can happen while it still exists.
+    return e.code == 'user-not-found';
   } catch (_) {
     return false;
   }

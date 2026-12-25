@@ -89,6 +89,15 @@ async function leavePost(db, ref, field, uid) {
 }
 
 /**
+ * Ignores the error of updating a document that was deleted meanwhile.
+ * @param {object} error The Firestore error.
+ */
+function ignoreDeleted(error) {
+  // 5 is NOT_FOUND.
+  if (error.code !== 5 && error.code !== "not-found") throw error;
+}
+
+/**
  * Deletes the account of [uid].
  * @param {object} services {db, auth, bucket}.
  * @param {string} uid The user to delete.
@@ -97,6 +106,9 @@ async function deleteAccountData({db, auth, bucket}, uid) {
   const user = db.collection("users").doc(uid);
   const posts = db.collection("posts");
 
+  // Before anything else: firestore.rules refuse new posts and comments from
+  // a profile marked this way (or gone), so none appears behind the cleanup.
+  await user.set({deletingAccount: true}, {merge: true});
   // First, so no push arrives while the rest is being deleted.
   await db.recursiveDelete(user.collection("notificationDevices"));
 
@@ -124,7 +136,9 @@ async function deleteAccountData({db, auth, bucket}, uid) {
       (event) => event.ref.delete());
   for (const [collection, field] of ORGANIZER_FIELDS) {
     await drain(db.collection(collection).where(field, "==", uid),
-        (doc) => doc.ref.update({[field]: FieldValue.delete()}));
+        // The organizer may delete a listing while this runs.
+        (doc) => doc.ref.update({[field]: FieldValue.delete()})
+            .catch(ignoreDeleted));
   }
 
   await db.collection("aiUsage").doc(`user_${uid}`).delete();

@@ -48,5 +48,5 @@ jobs:
           distribution: 'temurin'
       - run: npm ci --no-audit --no-fund
         working-directory: functions
-      - run: npm install --no-audit --no-fund && npm test
+      - run: npm ci --no-audit --no-fund && npm test
         working-directory: test/rules

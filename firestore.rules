@@ -19,6 +19,15 @@ service cloud.firestore {
               .data.get('requiresEmailVerification', false) != true);
     }
 
+    // False while the deleteAccount function erases this account
+    // (functions/delete-account.js), and once the profile is gone: nothing
+    // new may appear behind the cleanup.
+    function profileActive() {
+      let profile = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(profile)
+        && get(profile).data.get('deletingAccount', false) != true;
+    }
+
     function isOrganizer() {
       return signedIn() &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "organizer";
@@ -70,6 +79,8 @@ service cloud.firestore {
       allow update: if signedIn()
         && request.auth.uid == userId
         && request.resource.data.role == resource.data.role
+        && request.resource.data.get('deletingAccount', false)
+          == resource.data.get('deletingAccount', false)
         && (resource.data.get('requiresEmailVerification', false) != true
           || request.resource.data.get('requiresEmailVerification', false) == true
           || request.auth.token.get('email_verified', false) == true);
@@ -172,6 +183,7 @@ service cloud.firestore {
       // Posts must start with no likes, saves or comments.
       allow create: if verifiedWriter()
         && request.resource.data.userId == request.auth.uid
+        && profileActive()
         && request.resource.data.get('likes', 0) == 0
         && request.resource.data.get('likedBy', []).size() == 0
         && request.resource.data.get('savedBy', []).size() == 0
@@ -205,6 +217,7 @@ service cloud.firestore {
 
         allow create: if verifiedWriter()
           && request.resource.data.userId == request.auth.uid
+          && profileActive()
           && getAfter(/databases/$(database)/documents/posts/$(postId)).data.userId is string;
 
         // Authors can edit only the text and edit metadata.

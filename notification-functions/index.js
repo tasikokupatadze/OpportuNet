@@ -133,13 +133,17 @@ exports.deliverNotificationPush = onDocumentCreated({
       const failed = [];
       for (const [lang, candidates] of groupByLang([...unique.values()])) {
         const byToken = new Map(candidates.map((device) => [device.token, device]));
-        const { retry } = await deliverToTokens([...byToken.keys()], pending,
+        const { retry, undeliverable } = await deliverToTokens([...byToken.keys()], pending,
           (tokens) => getMessaging().sendEachForMulticast({
             ...messageFor(id, notification, APP_URL.value(), lang), tokens,
           }),
           (token) => Promise.all(byToken.get(token).refs
             .map((ref) => removeInvalidDevice(ref, token))));
         failed.push(...retry);
+        if (undeliverable) {
+          logger.error('Some pushes were refused and will not be retried.',
+            { id, lang, count: undeliverable });
+        }
       }
       if (failed.length) {
         // Remember who is left, so the retry skips devices that already got it.
@@ -220,6 +224,7 @@ exports.sendDeadlineReminders = onSchedule({
   let reminders = 0;
   let pushes = 0;
   let incomplete = 0;
+  let refused = 0;
   let cursor = null;
   for (;;) {
     let query = db.collectionGroup('savedOpportunities')
@@ -233,28 +238,29 @@ exports.sendDeadlineReminders = onSchedule({
       if (saved.get('lastReminderDays') === item.days) continue;
       const previous = saved.get('reminderRetry');
       const pending = previous?.days === item.days ? previous.tokens : null;
-      const { delivered, retry } = await sendReminder(userRef.id, item, saved.get('lang'), pending);
+      const { delivered, retry, undeliverable } =
+        await sendReminder(userRef.id, item, saved.get('lang'), pending);
       pushes += delivered;
-      try {
-        // Do not overwrite a bookmark the user removed and saved again mid-send.
-        if (retry.length) {
-          await saved.ref.update({ reminderRetry: { days: item.days, tokens: retry } },
-            { lastUpdateTime: saved.updateTime });
-          incomplete++;
-        } else {
-          await saved.ref.update({ lastReminderDays: item.days, reminderRetry: FieldValue.delete() },
-            { lastUpdateTime: saved.updateTime });
-          reminders++;
-        }
-      } catch (error) {
-        // The user unsaved it (5) or saved it again (9) meanwhile; nothing to
-        // record. Anything else must not be hidden.
-        if (![5, 9, 'not-found', 'failed-precondition'].includes(error?.code)) throw error;
-      }
+      refused += undeliverable;
+      // Recorded on the bookmark as it is now: a user who unsaved and saved it
+      // again mid-send still keeps the devices left to retry.
+      const record = retry.length
+        ? { reminderRetry: { days: item.days, tokens: retry } }
+        : { lastReminderDays: item.days, reminderRetry: FieldValue.delete() };
+      const recorded = await db.runTransaction(async (transaction) => {
+        const current = await transaction.get(saved.ref);
+        // Unsaved meanwhile: nothing to record.
+        if (!current.exists || current.get('key') !== saved.get('key')) return false;
+        transaction.update(saved.ref, record);
+        return true;
+      });
+      if (recorded && retry.length) incomplete++;
+      else if (recorded) reminders++;
     }
     if (page.size < 500) break;
     cursor = page.docs[page.docs.length - 1];
   }
   logger.info('Deadline reminder delivery finished.', { due: due.size, reminders, pushes, incomplete });
+  if (refused) logger.error('Some reminders were refused and will not be retried.', { count: refused });
   if (incomplete) throw new Error('Some deadline reminders need a retry.');
 });
