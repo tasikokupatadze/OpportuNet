@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const {parseFeed, normalizeUrl, pendingId} = require("./collect-logic");
+const {parseFeed, normalizeUrl, pendingId, htmlToText} =
+    require("./collect-logic");
 const {parseDraft} = require("./opportunity-prompt");
 
 const rss = `<?xml version="1.0"?><rss><channel>
@@ -53,4 +54,16 @@ test("parseDraft keeps valid fields and blanks the rest", () => {
   assert.strictEqual(draft.website, "");
   assert.strictEqual(draft.deadline, "");
   assert.strictEqual(parseDraft("no json"), null);
+});
+
+test("htmlToText decodes each entity once", () => {
+  assert.strictEqual(htmlToText("&amp;#x3C;script&amp;#x3E;"),
+      "&#x3C;script&#x3E;");
+  assert.strictEqual(htmlToText("&amp;#60;b&amp;#62;"), "&#60;b&#62;");
+  assert.strictEqual(htmlToText("&amp;lt;"), "&lt;");
+  assert.strictEqual(
+      htmlToText("Tom &amp; Jerry &lt;3 &#39;hi&#039; &quot;x&quot;"),
+      "Tom & Jerry <3 'hi' \"x\"");
+  assert.strictEqual(htmlToText("Women&#x2019;s&nbsp;fund &copy;"),
+      "Women\u2019s fund &copy;");
 });
