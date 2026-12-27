@@ -19,6 +19,7 @@ void main() {
       'javascript:alert(1)',
       'ftp://example.org',
       'mailto:a@example.org',
+      'a@example.org',
     ]) {
       expect(websiteUri(text), isNull, reason: text);
     }

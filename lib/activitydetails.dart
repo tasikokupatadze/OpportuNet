@@ -32,6 +32,8 @@ Uri? websiteUri(String website) {
   final url = Uri.tryParse(text);
   // Listings can start as drafts from outside feeds: web pages only.
   if (url == null || !const {'https', 'http'}.contains(url.scheme)) return null;
+  // An email address parses as a page with a user name before the "@".
+  if (url.userInfo.isNotEmpty) return null;
   // Uri percent-encodes characters that can't be in a host instead of failing.
   final String host;
   try {
