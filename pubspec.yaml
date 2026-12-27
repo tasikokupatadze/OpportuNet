@@ -79,5 +79,6 @@ flutter_native_splash:
 
   android_12:
     color: "#ffffff"
-    image: assets/opportunet1.png
-    icon_background_color: "#ffffff"
+    # Android 12+ draws this in a square and clips it to a circle, so the wide
+    # logo sits on a transparent 1152x1152 canvas, inside the middle 768.
+    image: android/splash/android12.png

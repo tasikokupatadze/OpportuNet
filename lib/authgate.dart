@@ -24,18 +24,7 @@ class _AuthGateState extends State<AuthGate> {
       stream: _users,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
-            body: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AppLogo(height: 80),
-                  SizedBox(height: 20),
-                  CircularProgressIndicator(),
-                ],
-              ),
-            ),
-          );
+          return const LaunchScreen();
         }
         final user = snapshot.data;
         if (user == null) {
@@ -120,8 +109,7 @@ class _CheckProfileState extends State<_CheckProfile> {
       future: _allowed,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Scaffold(
-              body: Center(child: CircularProgressIndicator()));
+          return const LaunchScreen();
         }
         if (snapshot.data == true) {
           return HomeScreen(key: ValueKey(widget.user.uid));

@@ -19,6 +19,39 @@ void main() {
     expect(ageFits('', 15), isTrue);
   });
 
+  test('ageFits reads "under", grades and sentences', () {
+    expect(ageFits('Under 20', 15), isTrue);
+    expect(ageFits('Under 20', 20), isFalse);
+    expect(ageFits('Grades 9-12', 15), isTrue);
+    expect(ageFits('Grades 9-12', 12), isFalse);
+    expect(ageFits('2nd-6th grade', 16), isFalse);
+    expect(ageFits('Grades 5–7 (junior) and 8–12 (senior)', 11), isTrue);
+    expect(ageFits('Grades 5–7 (junior) and 8–12 (senior)', 16), isTrue);
+    expect(
+        ageFits(
+            'High school students (grades 9-12), ages 13-19, in teams of 2-4',
+            13),
+        isTrue);
+    expect(ageFits('Ages 18-30 on 15 January 2027; EU nationals', 16), isFalse);
+    expect(ageFits('Students aged 13 to 19; no country limit', 16), isTrue);
+    expect(ageFits('Anyone 13+ (under-18s need consent)', 16), isTrue);
+    expect(ageFits('Students from any country; teams of 1 to 4', 16), isTrue);
+    expect(ageFits('School and university students', 16), isTrue);
+  });
+
+  test('For you hides closed, wrong-age and other-subject listings', () {
+    bool suits(Map<String, dynamic> data) =>
+        suitsStudent(data, age: 15, interests: {'maths'}, now: now);
+    expect(suits({'subjects': ['Maths']}), isTrue);
+    expect(suits({'subjects': ['Maths'], 'deadline': '2026-11-01'}), isFalse);
+    expect(suits({'subjects': ['Maths'], 'age': '18+'}), isFalse);
+    expect(suits({'subjects': ['Physics']}), isFalse);
+    // No subject, or none a student could pick: kept.
+    expect(suits({}), isTrue);
+    expect(suits({'subjects': ['Environment']}), isTrue);
+    expect(suitsStudent({'subjects': ['Physics']}, now: now), isTrue);
+  });
+
   test('open listings come before closed ones', () {
     expect(
       rank([

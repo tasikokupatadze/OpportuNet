@@ -1,3 +1,4 @@
+import 'activitydetails.dart' show websiteUri;
 import 'app_ui.dart';
 import 'home_feed.dart' show categoryLabel, kCategories, subjectLabel;
 
@@ -225,6 +226,13 @@ class _AddActivityScreenState extends State<AddActivityScreen> {
         cost.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.requiredFields)),
+      );
+      return;
+    }
+
+    if (websiteUri(website) == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.invalidWebsite)),
       );
       return;
     }

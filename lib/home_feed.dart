@@ -104,6 +104,28 @@ enum SortBy { forYou, newest, deadline, title, cheapest }
 
 enum FeedLayout { grid, centered }
 
+/// A student's interests on their profile, in the order they are offered.
+/// Anything that is not one of [kFilterSubjects] is left out.
+class InterestChips extends StatelessWidget {
+  const InterestChips({super.key, required this.interests});
+  final Set<String> interests;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          for (final subject in kFilterSubjects)
+            if (interests.contains(subject))
+              Chip(
+                avatar: Icon(kSubjectIcons[subject],
+                    size: 16, color: context.accent),
+                label: Text(subjectLabel(context, subject)),
+              ),
+        ],
+      );
+}
+
 String sortLabel(BuildContext context, SortBy sort) => switch (sort) {
       SortBy.forYou => context.l10n.sortForYou,
       SortBy.newest => context.l10n.sortNewest,
@@ -221,19 +243,69 @@ DateTime? _date(dynamic value) {
 DateTime? _deadline(Map<String, dynamic> data) =>
     _date(data["deadline"]) ?? _date(data["registrationDeadline"]);
 
-/// Whether a student aged [me] fits an age requirement such as "14-18",
-/// "16+" or "15". Unknown requirements fit everyone.
+/// Whether a student aged [me] fits an age requirement: "14-18", "16+",
+/// "Under 20", "Grades 9-12" or a sentence with one of these in it.
+/// Requirements it can't read fit everyone.
 bool ageFits(String age, int me) {
-  final nums = RegExp(r'\d+')
-      .allMatches(age)
-      .map((m) => int.parse(m.group(0)!))
-      .toList();
+  final text = age.toLowerCase();
+  int number(RegExpMatch match, int group) => int.parse(match.group(group)!);
 
-  if (nums.isEmpty) return true;
-  if (nums.length == 1) {
-    return age.contains("+") ? me >= nums.first : me == nums.first;
+  final range = RegExp(r'(?:^|\bage[sd]?|\bbetween)[\s:]*(\d{1,2})'
+          r'\s*(?:-|–|—|to|and)\s*(\d{1,2})(?!\d|st|nd|rd|th)')
+      .firstMatch(text);
+  // "9-12 grades" starts like an age range but is not one.
+  final isGrade = RegExp(r'\bgrades?\b|კლას').hasMatch(text);
+  if (range != null && (!isGrade || !text.startsWith(RegExp(r'\s*\d')))) {
+    return me >= number(range, 1) && me <= number(range, 2);
   }
-  return me >= nums[0] && me <= nums[1];
+
+  final atLeast = RegExp(r'\b(\d{1,2})\s*\+').firstMatch(text);
+  if (atLeast != null) return me >= number(atLeast, 1);
+
+  final under = RegExp(r'\b(?:under|below|younger than)\s+(\d{1,2})\b')
+          .firstMatch(text) ??
+      RegExp(r'\b(\d{1,2})\s*წლამდე').firstMatch(text);
+  if (under != null) return me < number(under, 1);
+
+  if (isGrade) {
+    // Grade 1 starts at 5-6 and grade 12 ends at 18-19. Numbers further from
+    // the word (team sizes, dates) are not grades.
+    // A note may follow a number: "5–7 (junior) and 8–12 (senior)".
+    const list = r'\d{1,2}(?:st|nd|rd|th)?(?:\s*\([^()\d]*\))?'
+        r'(?:\s*(?:-|–|—|to|and|,)\s*\d{1,2}(?:st|nd|rd|th)?(?:\s*\([^()\d]*\))?)*';
+    final near = RegExp('\\bgrades?\\s*$list|$list\\s*(?:grade|კლას)')
+        .firstMatch(text);
+    if (near == null) return true;
+    final grades = [
+      for (final match in RegExp(r'\d+').allMatches(near.group(0)!))
+        int.parse(match.group(0)!)
+    ]..sort();
+    return me >= grades.first + 5 && me <= grades.last + 7;
+  }
+
+  final exact = RegExp(r'^\s*(\d{1,2})\s*$').firstMatch(text);
+  return exact == null || me == number(exact, 1);
+}
+
+/// Whether "For you" shows a listing: still open, right for [age], and about
+/// one of [interests]. Listings with no subject, or only subjects students
+/// can't pick as an interest ("ai", "environment"), are kept: nothing says
+/// they don't suit.
+bool suitsStudent(
+  Map<String, dynamic> data, {
+  int? age,
+  Set<String> interests = const {},
+  DateTime? now,
+}) {
+  final date = _deadline(data) ?? _date(data["date"]);
+  if (date != null && daysUntil(date, now: now) < 0) return false;
+  if (age != null && !ageFits(_str(data, ["ageRequirements", "age"]), age)) {
+    return false;
+  }
+  final subjects = _subjectsOf(data);
+  return interests.isEmpty ||
+      !subjects.any(kFilterSubjects.contains) ||
+      matchesSubjectFilter(subjects, interests);
 }
 
 /// "For you" order: open listings first, then those whose age requirement
@@ -282,7 +354,9 @@ String opportunityTitle(Map<String, dynamic> data) => _title(data);
 DateTime? opportunityDeadline(Map<String, dynamic> data) => _deadline(data);
 Set<String> opportunitySubjects(Map<String, dynamic> data) => _subjectsOf(data);
 
-bool _isFree(String cost) {
+/// Costs shown as just "Free". Longer texts ("Free; travel covered") are shown
+/// in full, since the rest of the sentence matters.
+bool _isPlainFree(String cost) {
   const freeValues = {
     "0",
     "0.0",
@@ -294,12 +368,60 @@ bool _isFree(String cost) {
   return freeValues.contains(cost.toLowerCase().trim());
 }
 
-double _costValue(String cost) {
-  if (cost.trim().isEmpty) return double.infinity;
-  if (_isFree(cost)) return 0;
+enum CostKind { free, paid, unknown }
 
-  final match = RegExp(r'\d+(\.\d+)?').firstMatch(cost.replaceAll(",", ""));
-  return match == null ? double.infinity : double.parse(match.group(0)!);
+/// Reads a listing's cost, which is free text: "Free", "Free for students",
+/// "35 USD entry fee", "Not stated". Only a cost that asks for money is paid;
+/// one that doesn't say is unknown, not paid.
+CostKind costKind(String cost) {
+  final text = cost.toLowerCase().trim();
+  bool has(String pattern) => RegExp(pattern).hasMatch(text);
+
+  if (text.isEmpty ||
+      has(r'^(?:the )?(?:entry |registration |participation )?'
+          r'(?:fees?|costs?|price|amount)?\s*(?:is |are )?'
+          r'(?:not (?:stated|specified|listed|mentioned|known|announced)|'
+          r'unknown|unclear|tb[ad]\b|n/a)') ||
+      text.contains('არ არის მითითებული')) {
+    return CostKind.unknown;
+  }
+
+  if (_isPlainFree(text) || has(r'^\D{0,3}0+(?:[.,]0+)?\s*\D{0,5}$')) {
+    return CostKind.free;
+  }
+  // Not free: "not free", "free housing" on top of a price, or a first round
+  // that is free with a paid one after it.
+  final saysFree = text.contains('უფასო') ||
+      (!has(r'\bnot free\b') &&
+          has(r'(?<!-)(?<!\b(?:round|stage|phase) )\bfree\b'
+              r'(?! (?:housing|accommodation|food|meals?|lunch|materials|'
+              r't-shirts?|transport|travel|trial))'));
+  if (saysFree ||
+      has(r'\b(?:no|without)\s+(?:an? )?'
+          r'(?:entry |registration |participation |application )?'
+          r'(?:fees?|costs?|charge)\b') ||
+      has(r'^covers\b|\bfully[- ](?:funded|covered)\b|'
+          r'\ball (?:costs|expenses) (?:are )?(?:paid|covered)\b') ||
+      (has(r'\bstipend\b') && !has(r'\b(?:fees?|tuition)\b'))) {
+    return CostKind.free;
+  }
+
+  return has(r'\d|[$€£₾]|\b(?:fees?|paid|payment|tuition)\b|ფასიანი|ლარი|საფასური')
+      ? CostKind.paid
+      : CostKind.unknown;
+}
+
+double _costValue(String cost) {
+  switch (costKind(cost)) {
+    case CostKind.free:
+      return 0;
+    case CostKind.unknown:
+      return double.infinity;
+    case CostKind.paid:
+      final match =
+          RegExp(r'\d+(\.\d+)?').firstMatch(cost.replaceAll(",", ""));
+      return match == null ? double.infinity : double.parse(match.group(0)!);
+  }
 }
 
 class HomeFeed extends StatefulWidget {
@@ -330,9 +452,10 @@ class _HomeFeedState extends State<HomeFeed> {
   FeedLayout _layout = FeedLayout.grid;
   int? _myAge;
   bool _savedOnly = false;
+  bool _forYouOnly = false;
   Set<String> _saved = {};
   StreamSubscription<Set<String>>? _savedSub;
-  // From users/{uid}, for the "For you" order.
+  // From users/{uid}, for "For you".
   int? _profileAge;
   Set<String> _interests = {};
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _profileSub;
@@ -379,6 +502,7 @@ class _HomeFeedState extends State<HomeFeed> {
 
   bool get _hasFilters =>
       _savedOnly ||
+      _forYouOnly ||
       _categories.isNotEmpty ||
       (_subjectFilterApplies && _subjects.isNotEmpty) ||
       _cost != CostFilter.any ||
@@ -399,6 +523,10 @@ class _HomeFeedState extends State<HomeFeed> {
     final age = _str(data, ["ageRequirements", "age"]);
 
     if (_savedOnly && !_isSaved(data)) return false;
+    if (_forYouOnly &&
+        !suitsStudent(data, age: _profileAge, interests: _interests)) {
+      return false;
+    }
     if (_categories.isNotEmpty && !_categories.contains(category)) {
       return false;
     }
@@ -406,8 +534,10 @@ class _HomeFeedState extends State<HomeFeed> {
         !matchesSubjectFilter(_subjectsOf(data), _subjects)) {
       return false;
     }
-    if (_cost == CostFilter.free && !_isFree(cost)) return false;
-    if (_cost == CostFilter.paid && (cost.isEmpty || _isFree(cost))) {
+    if (_cost == CostFilter.free && costKind(cost) != CostKind.free) {
+      return false;
+    }
+    if (_cost == CostFilter.paid && costKind(cost) != CostKind.paid) {
       return false;
     }
     if (_myAge != null && !ageFits(age, _myAge!)) return false;
@@ -492,9 +622,20 @@ class _HomeFeedState extends State<HomeFeed> {
     }
   }
 
+  /// Best matches first while it is on; back to the usual order after.
+  void _toggleForYou() {
+    _forYouOnly = !_forYouOnly;
+    if (_forYouOnly) {
+      _sort = SortBy.forYou;
+    } else if (_sort == SortBy.forYou) {
+      _sort = SortBy.deadline;
+    }
+  }
+
   void _clearAll() {
     setState(() {
       _savedOnly = false;
+      _forYouOnly = false;
       _categories.clear();
       _subjects.clear();
       _cost = CostFilter.any;
@@ -529,7 +670,7 @@ class _HomeFeedState extends State<HomeFeed> {
                   ),
                 ),
               ),
-              if (_sort == SortBy.forYou &&
+              if ((_forYouOnly || _sort == SortBy.forYou) &&
                   _profileAge == null &&
                   _interests.isEmpty)
                 SliverPadding(
@@ -719,8 +860,23 @@ class _HomeFeedState extends State<HomeFeed> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
-          chip(context.l10n.all, Icons.apps_rounded, _categories.isEmpty,
-              () => setState(_categories.clear)),
+          chip(
+            context.l10n.all,
+            Icons.apps_rounded,
+            _categories.isEmpty && !_forYouOnly,
+            () => setState(() {
+              _categories.clear();
+              if (_forYouOnly) _toggleForYou();
+            }),
+          ),
+          chip(
+            context.l10n.sortForYou,
+            Icons.auto_awesome_rounded,
+            _forYouOnly,
+            () => FirebaseAuth.instance.currentUser == null
+                ? askGuestToLogIn(context, context.l10n.guestForYou)
+                : setState(_toggleForYou),
+          ),
           chip(
             _saved.isEmpty
                 ? context.l10n.saved
@@ -1101,7 +1257,7 @@ class OpportunityCard extends StatelessWidget {
         Icons.payments_outlined,
         cost.isEmpty
             ? context.l10n.costNotSpecified
-            : (_isFree(cost) ? context.l10n.free : cost),
+            : (_isPlainFree(cost) ? context.l10n.free : cost),
       ),
     ];
 
