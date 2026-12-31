@@ -90,7 +90,7 @@
   "sponsoredNotice": "The organizer paid to show this first. If you got it as an alert, we matched it to the age and interests on your profile.",
   "reportProblem": "Report a problem",
   "sponsoredAlertsTitle": "Sponsored opportunities",
-  "sponsoredAlertsBody": "Get alerts about paid listings that match the age and interests on your profile, at most one a day. Organizers never see your details. You can turn this off here at any time.",
+  "sponsoredAlertsBody": "Get alerts about paid listings that match the age and interests on your profile, at most one a day. We don't tell organizers who gets them. You can turn this off here at any time.",
   "sponsoredAlertsAge": "Available from age 16. Check the age on your profile.",
   "sponsoredUntil": "Sponsored until {date}",
   "@sponsoredUntil": {"placeholders": {"date": {"type": "String"}}},

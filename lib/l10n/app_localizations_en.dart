@@ -291,7 +291,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sponsoredAlertsBody =>
-      'Get alerts about paid listings that match the age and interests on your profile, at most one a day. Organizers never see your details. You can turn this off here at any time.';
+      'Get alerts about paid listings that match the age and interests on your profile, at most one a day. We don\'t tell organizers who gets them. You can turn this off here at any time.';
 
   @override
   String get sponsoredAlertsAge =>

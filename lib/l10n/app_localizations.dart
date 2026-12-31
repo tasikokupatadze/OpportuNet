@@ -642,7 +642,7 @@ abstract class AppLocalizations {
   /// No description provided for @sponsoredAlertsBody.
   ///
   /// In en, this message translates to:
-  /// **'Get alerts about paid listings that match the age and interests on your profile, at most one a day. Organizers never see your details. You can turn this off here at any time.'**
+  /// **'Get alerts about paid listings that match the age and interests on your profile, at most one a day. We don't tell organizers who gets them. You can turn this off here at any time.'**
   String get sponsoredAlertsBody;
 
   /// No description provided for @sponsoredAlertsAge.
