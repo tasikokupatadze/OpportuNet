@@ -277,6 +277,9 @@ class AppLocalizationsKa extends AppLocalizations {
   String get closesTomorrow => 'იხურება ხვალ';
 
   @override
+  String get featured => 'გამორჩეული';
+
+  @override
   String get subjectMaths => 'მათემატიკა';
 
   @override

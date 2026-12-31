@@ -221,6 +221,14 @@ DateTime? _date(dynamic value) {
 DateTime? _deadline(Map<String, dynamic> data) =>
     _date(data["deadline"]) ?? _date(data["registrationDeadline"]);
 
+/// Whether a listing's paid "Featured" period is still running. Its last day
+/// is `featuredUntil`, which the team sets in the Firebase console;
+/// firestore.rules refuses it from the app.
+bool isFeatured(Map<String, dynamic> data, {DateTime? now}) {
+  final until = _date(data["featuredUntil"]);
+  return until != null && daysUntil(until, now: now) >= 0;
+}
+
 /// Whether a student aged [me] fits an age requirement such as "14-18",
 /// "16+" or "15". Unknown requirements fit everyone.
 bool ageFits(String age, int me) {
@@ -1153,15 +1161,23 @@ class OpportunityCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (category != null)
-                          Text(
-                            categoryLabel(context, section),
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: colors.onSurfaceVariant,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (category != null)
+                              Text(
+                                categoryLabel(context, section),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: colors.onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            if (isFeatured(data)) const _FeaturedLabel(),
+                          ],
+                        ),
                         Text(
                           title.isEmpty
                               ? context.l10n.untitledOpportunity
@@ -1256,6 +1272,27 @@ int daysUntil(DateTime deadline, {DateTime? now}) {
   final today = DateTime.utc(now.year, now.month, now.day);
   final day = DateTime.utc(deadline.year, deadline.month, deadline.day);
   return day.difference(today).inDays;
+}
+
+class _FeaturedLabel extends StatelessWidget {
+  const _FeaturedLabel();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(
+          color: brandGold,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          context.l10n.featured,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: brandInk,
+          ),
+        ),
+      );
 }
 
 class _DeadlineLabel extends StatelessWidget {

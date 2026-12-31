@@ -277,6 +277,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get closesTomorrow => 'Closes tomorrow';
 
   @override
+  String get featured => 'Featured';
+
+  @override
   String get subjectMaths => 'Maths';
 
   @override

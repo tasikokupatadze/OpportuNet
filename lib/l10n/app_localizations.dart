@@ -615,6 +615,12 @@ abstract class AppLocalizations {
   /// **'Closes tomorrow'**
   String get closesTomorrow;
 
+  /// No description provided for @featured.
+  ///
+  /// In en, this message translates to:
+  /// **'Featured'**
+  String get featured;
+
   /// No description provided for @subjectMaths.
   ///
   /// In en, this message translates to:
