@@ -230,3 +230,64 @@ test('one author alerts everyone at most five times a day', async () => {
   assert.deepStrictEqual(alerts, ['calendar_e1', 'post_other', 'post_p0', 'post_p1', 'post_p2',
     'post_p3', 'post_p4']);
 });
+
+test('sponsored: one listing a day, only to students who asked, counted for the sponsor', async () => {
+  const db = new FakeFirestore({
+    'camps/m': { title: 'Maths camp', subjects: ['Maths'], sponsoredUntil: '2027-02-28' },
+    'camps/z': { title: 'Any camp', sponsoredUntil: '2027-02-28' },
+    'camps/free': { title: 'Not paid' },
+    'users/yes': { sponsoredAlerts: true, age: '17', interests: ['maths'] },
+    'users/ka': { sponsoredAlerts: true, age: '16', interests: [] },
+    'users/young': { sponsoredAlerts: true, age: '15', interests: ['maths'] },
+    'users/off': { sponsoredAlerts: false, age: '17', interests: ['maths'] },
+    'users/never': { age: '17', interests: ['maths'] },
+    'opportunityStats/camps_m': { days: { '2027-02-01': { view: 3 } } },
+  });
+  for (const uid of ['yes', 'ka', 'young', 'off', 'never']) {
+    db.write(`users/${uid}/notificationDevices/1`, device(uid, uid === 'ka' ? 'ka' : 'en'));
+  }
+  let sent = [];
+  const { sendSponsoredAlert } = load(db, async ({ tokens, notification, data }) => {
+    for (const token of tokens) sent.push([token, notification.body, data.targetId]);
+    return { responses: tokens.map(() => ({ success: true })) };
+  });
+  const run = async (day) => {
+    sent = [];
+    await sendSponsoredAlert.run({ scheduleTime: `${day}T12:00:00Z` });
+    return sent.sort();
+  };
+  assert.deepStrictEqual(await run('2027-02-01'),
+    [['ka', 'Maths camp', 'm'], ['yes', 'Maths camp', 'm']]);
+  assert.deepStrictEqual(await run('2027-02-01'), []); // A repeated event.
+  assert.deepStrictEqual(db.data('opportunityStats/camps_m').days,
+    { '2027-02-01': { view: 3, alert: 2 } });
+  assert.deepStrictEqual((await run('2027-02-02')).map(([, , id]) => id), ['z', 'z']);
+  assert.deepStrictEqual(await run('2027-02-03'), []);
+  assert.deepStrictEqual((await run('2027-02-16')).map(([, , id]) => id), ['m', 'm']);
+  assert.deepStrictEqual(await run('2027-03-10'), []); // The paid period is over.
+});
+
+test('sponsored: a retry after a crash does not push twice', async () => {
+  const docs = { 'camps/m': { title: 'Camp', sponsoredUntil: '2027-02-28' } };
+  for (let i = 0; i < 201; i++) {
+    const uid = `u${String(i).padStart(3, '0')}`;
+    docs[`users/${uid}`] = { sponsoredAlerts: true, age: '17' };
+    docs[`users/${uid}/notificationDevices/1`] = device(uid);
+  }
+  const db = new FakeFirestore(docs);
+  const { send, received } = fcm();
+  const { sendSponsoredAlert } = load(db, send);
+  const event = { scheduleTime: '2027-02-01T12:00:00Z' };
+  const collection = db.collection.bind(db);
+  // The second page of students cannot be read the first time.
+  let pages = 0;
+  db.collection = (path) => {
+    if (path === 'users' && ++pages === 2) throw new Error('unavailable');
+    return collection(path);
+  };
+  await assert.rejects(sendSponsoredAlert.run(event), /unavailable/);
+  await sendSponsoredAlert.run(event);
+  assert.strictEqual(Object.keys(received).length, 201);
+  assert.ok(Object.values(received).every((count) => count === 1));
+  assert.strictEqual(db.data('opportunityStats/camps_m').days['2027-02-01'].alert, 201);
+});

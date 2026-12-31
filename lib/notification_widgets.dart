@@ -34,6 +34,8 @@ class NotificationInboxView extends StatelessWidget {
   final bool alertsBusy;
   final String? alertsError;
   final VoidCallback? onToggleAlerts;
+  /// The sponsored alerts choice, shown once alerts are on.
+  final Widget? sponsoredAlerts;
   final bool markingAllRead;
   final VoidCallback? onMarkAllRead;
   final ValueChanged<String>? onOpen;
@@ -49,6 +51,7 @@ class NotificationInboxView extends StatelessWidget {
     this.alertsBusy = false,
     this.alertsError,
     this.onToggleAlerts,
+    this.sponsoredAlerts,
     this.markingAllRead = false,
     this.onMarkAllRead,
     this.onOpen,
@@ -86,6 +89,10 @@ class NotificationInboxView extends StatelessWidget {
                     error: alertsError,
                     onToggle: onToggleAlerts,
                   ),
+                  if (alertsEnabled && sponsoredAlerts != null) ...[
+                    const SizedBox(height: 12),
+                    sponsoredAlerts!,
+                  ],
                   const SizedBox(height: 24),
                   Wrap(
                     alignment: WrapAlignment.spaceBetween,

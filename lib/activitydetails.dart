@@ -1,6 +1,7 @@
 import 'app_ui.dart';
 import 'opportunity_stats.dart';
 import 'saved_opportunities.dart';
+import 'sponsored.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -148,6 +149,10 @@ class ActivityDetailsScreen extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
+                      if (isSponsored(activity)) ...[
+                        const SizedBox(height: 10),
+                        const SponsoredNotice(),
+                      ],
                       SizedBox(height: 24),
                       Text(
                         context.l10n.description,

@@ -111,5 +111,5 @@ async function deliverToTokens(tokens, pending, send, removeInvalid) {
   return { delivered, retry, undeliverable: undelivered };
 }
 
-module.exports = { deliverToTokens, REMINDER_DAYS, SECTIONS, tbilisiDay, daysBetween, deadlineOf,
+module.exports = { deliverToTokens, REMINDER_DAYS, SECTIONS, tbilisiDay, daysBetween, toDate, deadlineOf,
   titleOf, reminderDaysFor, reminderMessage };

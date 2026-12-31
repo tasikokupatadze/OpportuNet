@@ -36,7 +36,8 @@ const brandInk = Color(0xff17394e);
 const brandBlueDark = Color(0xff2b88b4);
 // Theme seed; also the readable accent on light backgrounds.
 const brandDeep = Color(0xff17658b);
-// The logo's tassel. Dark mode only, for saved items and unread counts.
+// The logo's tassel. As an icon or text color, dark mode only (saved items,
+// unread counts); as a background under brandInk it works in both modes.
 const brandGold = Color(0xfff5bd55);
 
 const _navyPage = Color(0xff0e1b26);
