@@ -221,14 +221,6 @@ DateTime? _date(dynamic value) {
 DateTime? _deadline(Map<String, dynamic> data) =>
     _date(data["deadline"]) ?? _date(data["registrationDeadline"]);
 
-/// Whether a listing's paid "Featured" period is still running. Its last day
-/// is `featuredUntil`, which the team sets in the Firebase console;
-/// firestore.rules refuses it from the app.
-bool isFeatured(Map<String, dynamic> data, {DateTime? now}) {
-  final until = _date(data["featuredUntil"]);
-  return until != null && daysUntil(until, now: now) >= 0;
-}
-
 /// Whether a student aged [me] fits an age requirement such as "14-18",
 /// "16+" or "15". Unknown requirements fit everyone.
 bool ageFits(String age, int me) {
@@ -1272,6 +1264,14 @@ int daysUntil(DateTime deadline, {DateTime? now}) {
   final today = DateTime.utc(now.year, now.month, now.day);
   final day = DateTime.utc(deadline.year, deadline.month, deadline.day);
   return day.difference(today).inDays;
+}
+
+/// Whether a listing's paid "Featured" period is still running. Its last day
+/// is `featuredUntil`, which the team sets in the Firebase console;
+/// firestore.rules refuses it from the app.
+bool isFeatured(Map<String, dynamic> data, {DateTime? now}) {
+  final until = _date(data["featuredUntil"]);
+  return until != null && daysUntil(until, now: now) >= 0;
 }
 
 class _FeaturedLabel extends StatelessWidget {
