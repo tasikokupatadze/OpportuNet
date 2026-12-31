@@ -615,11 +615,59 @@ abstract class AppLocalizations {
   /// **'Closes tomorrow'**
   String get closesTomorrow;
 
-  /// No description provided for @featured.
+  /// No description provided for @sponsored.
   ///
   /// In en, this message translates to:
-  /// **'Featured'**
-  String get featured;
+  /// **'Sponsored'**
+  String get sponsored;
+
+  /// No description provided for @sponsoredNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'The organizer paid to show this first. If you got it as an alert, we matched it to the age and interests on your profile.'**
+  String get sponsoredNotice;
+
+  /// No description provided for @reportProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get reportProblem;
+
+  /// No description provided for @sponsoredAlertsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sponsored opportunities'**
+  String get sponsoredAlertsTitle;
+
+  /// No description provided for @sponsoredAlertsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Get alerts about paid listings that match the age and interests on your profile, at most one a day. Organizers never see your details. You can turn this off here at any time.'**
+  String get sponsoredAlertsBody;
+
+  /// No description provided for @sponsoredAlertsAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Available from age 16. Check the age on your profile.'**
+  String get sponsoredAlertsAge;
+
+  /// No description provided for @sponsoredUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Sponsored until {date}'**
+  String sponsoredUntil(String date);
+
+  /// No description provided for @statAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts sent'**
+  String get statAlerts;
+
+  /// No description provided for @shareResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Share results'**
+  String get shareResults;
 
   /// No description provided for @subjectMaths.
   ///

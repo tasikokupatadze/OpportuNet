@@ -14,6 +14,7 @@ import 'pending_opportunities.dart';
 import 'roadmaps.dart';
 import 'saved_opportunities.dart';
 import 'schools.dart';
+import 'sponsored.dart';
 
 const Map<String, IconData> kCategories = {
   "olympiads": Icons.emoji_events_rounded,
@@ -280,6 +281,10 @@ int compareForYou(
 /// Ask AI uses these to describe listings to the assistant.
 String opportunityTitle(Map<String, dynamic> data) => _title(data);
 DateTime? opportunityDeadline(Map<String, dynamic> data) => _deadline(data);
+
+/// Last day an organizer paid to promote the listing (see sponsored.dart).
+DateTime? sponsoredUntil(Map<String, dynamic> data) =>
+    _date(data["sponsoredUntil"]);
 Set<String> opportunitySubjects(Map<String, dynamic> data) => _subjectsOf(data);
 
 bool _isFree(String cost) {
@@ -511,9 +516,15 @@ class _HomeFeedState extends State<HomeFeed> {
       child: StreamBuilder<List<Map<String, dynamic>>>(
         stream: _stream,
         builder: (context, snap) {
-          final items =
+          var items =
               (snap.data ?? <Map<String, dynamic>>[]).where(_matches).toList();
           _sortItems(items);
+          // Not where the student asked for something else: their saved list,
+          // or an order they picked.
+          if (!_savedOnly &&
+              (_sort == SortBy.deadline || _sort == SortBy.forYou)) {
+            items = sponsoredFirst(items);
+          }
 
           return CustomScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -1167,7 +1178,7 @@ class OpportunityCard extends StatelessWidget {
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
-                            if (isFeatured(data)) const _FeaturedLabel(),
+                            if (isSponsored(data)) const SponsoredLabel(),
                           ],
                         ),
                         Text(
@@ -1264,35 +1275,6 @@ int daysUntil(DateTime deadline, {DateTime? now}) {
   final today = DateTime.utc(now.year, now.month, now.day);
   final day = DateTime.utc(deadline.year, deadline.month, deadline.day);
   return day.difference(today).inDays;
-}
-
-/// Whether a listing's paid "Featured" period is still running. Its last day
-/// is `featuredUntil`, which the team sets in the Firebase console;
-/// firestore.rules refuses it from the app.
-bool isFeatured(Map<String, dynamic> data, {DateTime? now}) {
-  final until = _date(data["featuredUntil"]);
-  return until != null && daysUntil(until, now: now) >= 0;
-}
-
-class _FeaturedLabel extends StatelessWidget {
-  const _FeaturedLabel();
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-        decoration: BoxDecoration(
-          color: brandGold,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          context.l10n.featured,
-          style: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: brandInk,
-          ),
-        ),
-      );
 }
 
 class _DeadlineLabel extends StatelessWidget {

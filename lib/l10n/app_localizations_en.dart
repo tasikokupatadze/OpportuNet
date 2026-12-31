@@ -277,7 +277,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get closesTomorrow => 'Closes tomorrow';
 
   @override
-  String get featured => 'Featured';
+  String get sponsored => 'Sponsored';
+
+  @override
+  String get sponsoredNotice =>
+      'The organizer paid to show this first. If you got it as an alert, we matched it to the age and interests on your profile.';
+
+  @override
+  String get reportProblem => 'Report a problem';
+
+  @override
+  String get sponsoredAlertsTitle => 'Sponsored opportunities';
+
+  @override
+  String get sponsoredAlertsBody =>
+      'Get alerts about paid listings that match the age and interests on your profile, at most one a day. Organizers never see your details. You can turn this off here at any time.';
+
+  @override
+  String get sponsoredAlertsAge =>
+      'Available from age 16. Check the age on your profile.';
+
+  @override
+  String sponsoredUntil(String date) {
+    return 'Sponsored until $date';
+  }
+
+  @override
+  String get statAlerts => 'Alerts sent';
+
+  @override
+  String get shareResults => 'Share results';
 
   @override
   String get subjectMaths => 'Maths';

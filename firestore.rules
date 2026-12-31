@@ -53,15 +53,15 @@ service cloud.firestore {
       return key in request.resource.data.diff(resource.data).affectedKeys();
     }
 
-    // Organizers manage listings but cannot feature one: featuredUntil is
+    // Organizers manage listings but cannot sponsor one: sponsoredUntil is
     // paid for, so only the team sets it, in the Firebase console (which
     // bypasses these rules).
     function addsListing() {
-      return isOrganizer() && !('featuredUntil' in request.resource.data);
+      return isOrganizer() && !('sponsoredUntil' in request.resource.data);
     }
 
     function editsListing() {
-      return isOrganizer() && !changes('featuredUntil');
+      return isOrganizer() && !changes('sponsoredUntil');
     }
 
     match /calendarEvents/{eventId} {

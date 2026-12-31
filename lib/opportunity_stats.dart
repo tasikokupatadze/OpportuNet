@@ -1,10 +1,17 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'app_ui.dart';
 import 'home_feed.dart'
-    show categoryLabel, kCategoryField, kCategories, opportunityTitle;
+    show
+        categoryLabel,
+        daysUntil,
+        kCategoryField,
+        kCategories,
+        opportunityTitle,
+        sponsoredUntil;
 import 'saved_opportunities.dart' show kIdField;
 
 /// Event types counted per opportunity (see the opportunityEvents rule).
@@ -69,6 +76,34 @@ Map<String, int> sumStatDays(Map<String, dynamic>? days, String fromDay) {
   return totals;
 }
 
+/// Sponsored alerts sent on or after [fromDay]. sendSponsoredAlert records them
+/// next to the counts above.
+int sumAlertDays(Map<String, dynamic>? days, String fromDay) {
+  var total = 0;
+  days?.forEach((day, counts) {
+    if (day.compareTo(fromDay) < 0 || counts is! Map) return;
+    final n = counts['alert'];
+    if (n is num) total += n.toInt();
+  });
+  return total;
+}
+
+/// What a sponsor's listing got, as text to send them.
+String sponsorReport(AppLocalizations l10n, String title, String until,
+        int range, Map<String, int> totals, int alerts) =>
+    [
+      'OpportuNet: $title',
+      l10n.sponsoredUntil(until),
+      '',
+      range == 7 ? l10n.last7Days : l10n.last30Days,
+      '${l10n.statViews}: ${totals['view']}',
+      '${l10n.statSaves}: ${totals['save']}',
+      '${l10n.statShares}: ${totals['share']}',
+      '${l10n.statAlerts}: $alerts',
+      '',
+      l10n.statsUpdatedDaily,
+    ].join('\n');
+
 /// Organizer-only: views, saves and shares per opportunity, updated daily.
 class OpportunityStatsScreen extends StatefulWidget {
   const OpportunityStatsScreen({super.key});
@@ -85,16 +120,23 @@ class _OpportunityStatsScreenState extends State<OpportunityStatsScreen> {
     final db = FirebaseFirestore.instance;
     final stats = await db.collection('opportunityStats').get();
     final titles = <String, String>{};
+    final sponsored = <String, DateTime>{};
     // Titles come from the listings themselves; deleted ones keep their id.
     await Future.wait([
       for (final section in kCategories.keys)
         db.collection(section).get().then((snap) {
           for (final doc in snap.docs) {
-            titles["${section}_${doc.id}"] = opportunityTitle(doc.data());
+            final key = "${section}_${doc.id}";
+            titles[key] = opportunityTitle(doc.data());
+            // Kept for a month after the last day, for the final report.
+            final until = sponsoredUntil(doc.data());
+            if (until != null && daysUntil(until) >= -30) {
+              sponsored[key] = until;
+            }
           }
         }),
     ]);
-    return _StatsData(stats.docs, titles);
+    return _StatsData(stats.docs, titles, sponsored);
   }
 
   @override
@@ -132,6 +174,42 @@ class _OpportunityStatsScreenState extends State<OpportunityStatsScreen> {
             final all = {for (final t in StatEvent.values) t.name: 0};
             for (final row in rows) {
               row.totals.forEach((k, v) => all[k] = all[k]! + v);
+            }
+
+            final daysOf = {
+              for (final doc in snap.data!.docs)
+                doc.id: doc.data()['days'] as Map<String, dynamic>?,
+            };
+            Widget sponsoredTile(String key, DateTime until) {
+              final title = snap.data!.titles[key] ?? '';
+              final date =
+                  MaterialLocalizations.of(context).formatMediumDate(until);
+              final totals = sumStatDays(daysOf[key], fromDay);
+              final alerts = sumAlertDays(daysOf[key], fromDay);
+              return ListTile(
+                contentPadding: EdgeInsets.zero,
+                title:
+                    Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                subtitle: Text("${context.l10n.sponsoredUntil(date)}\n"
+                    "👁 ${totals['view']}  🔖 ${totals['save']}  "
+                    "↗ ${totals['share']}  🔔 $alerts"),
+                trailing: Builder(
+                  builder: (button) => IconButton(
+                    tooltip: context.l10n.shareResults,
+                    icon: const Icon(Icons.share_outlined),
+                    onPressed: () {
+                      final box = button.findRenderObject() as RenderBox?;
+                      SharePlus.instance.share(ShareParams(
+                        text: sponsorReport(context.l10n, title, date, _range,
+                            totals, alerts),
+                        sharePositionOrigin: box == null
+                            ? null
+                            : box.localToGlobal(Offset.zero) & box.size,
+                      ));
+                    },
+                  ),
+                ),
+              );
             }
 
             Widget total(String label, int n, IconData icon) => Expanded(
@@ -174,6 +252,13 @@ class _OpportunityStatsScreenState extends State<OpportunityStatsScreen> {
                       Icons.share_rounded),
                 ]),
                 const SizedBox(height: 16),
+                if (snap.data!.sponsored.isNotEmpty) ...[
+                  Text(context.l10n.sponsored,
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  for (final entry in snap.data!.sponsored.entries)
+                    sponsoredTile(entry.key, entry.value),
+                  const SizedBox(height: 16),
+                ],
                 Text(context.l10n.topOpportunities,
                     style: const TextStyle(fontWeight: FontWeight.w700)),
                 if (rows.every((r) => r.totals.values.every((n) => n == 0)))
@@ -216,5 +301,8 @@ class _OpportunityStatsScreenState extends State<OpportunityStatsScreen> {
 class _StatsData {
   final List<QueryDocumentSnapshot<Map<String, dynamic>>> docs;
   final Map<String, String> titles;
-  const _StatsData(this.docs, this.titles);
+
+  /// Last paid day of each sponsored listing.
+  final Map<String, DateTime> sponsored;
+  const _StatsData(this.docs, this.titles, this.sponsored);
 }

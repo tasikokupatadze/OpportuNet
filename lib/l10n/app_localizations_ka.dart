@@ -277,7 +277,36 @@ class AppLocalizationsKa extends AppLocalizations {
   String get closesTomorrow => 'იხურება ხვალ';
 
   @override
-  String get featured => 'გამორჩეული';
+  String get sponsored => 'სპონსორირებული';
+
+  @override
+  String get sponsoredNotice =>
+      'ორგანიზატორმა გადაიხადა, რომ ეს შესაძლებლობა პირველ რიგში გამოჩნდეს. თუ შეტყობინებით მიიღეთ, ის თქვენს პროფილში მითითებული ასაკისა და ინტერესების მიხედვით შევარჩიეთ.';
+
+  @override
+  String get reportProblem => 'შეგვატყობინეთ პრობლემის შესახებ';
+
+  @override
+  String get sponsoredAlertsTitle => 'სპონსორირებული შესაძლებლობები';
+
+  @override
+  String get sponsoredAlertsBody =>
+      'მიიღეთ შეტყობინებები ფასიან განცხადებებზე, რომლებიც თქვენს პროფილში მითითებულ ასაკსა და ინტერესებს შეესაბამება, დღეში არაუმეტეს ერთისა. ორგანიზატორები თქვენს მონაცემებს ვერ ხედავენ. გამორთვა აქვე ნებისმიერ დროს შეგიძლიათ.';
+
+  @override
+  String get sponsoredAlertsAge =>
+      'ხელმისაწვდომია 16 წლიდან. შეამოწმეთ თქვენს პროფილში მითითებული ასაკი.';
+
+  @override
+  String sponsoredUntil(String date) {
+    return 'სპონსორობის ბოლო დღე: $date';
+  }
+
+  @override
+  String get statAlerts => 'გაგზავნილი შეტყობინებები';
+
+  @override
+  String get shareResults => 'შედეგების გაზიარება';
 
   @override
   String get subjectMaths => 'მათემატიკა';
