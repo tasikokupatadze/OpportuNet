@@ -1345,4 +1345,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get agree => 'I agree';
+
+  @override
+  String get interestsHint =>
+      'Shown on your profile and used to pick opportunities for you.';
+
+  @override
+  String get addInterests => 'Add interests';
+
+  @override
+  String get guestForYou =>
+      'Log in to see opportunities picked for your age and interests.';
+
+  @override
+  String get invalidWebsite => 'Enter a web address, like https://example.org.';
 }

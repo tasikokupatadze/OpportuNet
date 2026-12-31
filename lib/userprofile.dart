@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import 'home_feed.dart' show InterestChips, kFilterSubjects;
 import 'moderation.dart';
 
 class UserProfile extends StatelessWidget {
@@ -62,6 +63,13 @@ class UserProfile extends StatelessWidget {
           final String age = (data["age"] ?? "").toString();
           final String aboutMe = data["aboutMe"] ?? "";
           final String profileImage = data["profileImage"] ?? "";
+
+          final rawInterests = data["interests"];
+          final interests = {
+            if (rawInterests is List)
+              for (final subject in kFilterSubjects)
+                if (rawInterests.contains(subject)) subject,
+          };
 
           final String fullName = "$name $surname".trim();
 
@@ -198,6 +206,15 @@ class UserProfile extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (interests.isNotEmpty) ...[
+                  SizedBox(height: 12),
+                  _sectionCard(
+                    context,
+                    title: context.l10n.interests,
+                    icon: Icons.interests_outlined,
+                    child: InterestChips(interests: interests),
+                  ),
+                ],
                 SizedBox(height: 12),
                 _sectionCard(
                   context,

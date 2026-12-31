@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'activitydetails.dart' show websiteUri;
 import 'app_ui.dart';
 import 'extracurriculars.dart' show kActivitySubjects;
 import 'home_feed.dart' show categoryLabel, kCategories, subjectLabel;
@@ -283,15 +284,20 @@ class _EditDraftSheetState extends State<_EditDraftSheet> {
   }
 
   Future<void> _save() async {
-    setState(() => _saving = true);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final l10n = context.l10n;
+    final website = _website.text.trim();
+    if (website.isNotEmpty && websiteUri(website) == null) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.invalidWebsite)));
+      return;
+    }
+    setState(() => _saving = true);
     try {
       await widget.doc.reference.update({
         'title': _title.text.trim(),
         'description': _description.text.trim(),
-        'website': _website.text.trim(),
+        'website': website,
         'ageRequirements': _age.text.trim(),
         'cost': _cost.text.trim(),
         'category': _category ?? '',

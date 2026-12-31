@@ -2546,6 +2546,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'I agree'**
   String get agree;
+
+  /// No description provided for @interestsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown on your profile and used to pick opportunities for you.'**
+  String get interestsHint;
+
+  /// No description provided for @addInterests.
+  ///
+  /// In en, this message translates to:
+  /// **'Add interests'**
+  String get addInterests;
+
+  /// No description provided for @guestForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to see opportunities picked for your age and interests.'**
+  String get guestForYou;
+
+  /// No description provided for @invalidWebsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a web address, like https://example.org.'**
+  String get invalidWebsite;
 }
 
 class _AppLocalizationsDelegate

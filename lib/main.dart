@@ -457,6 +457,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         maxLines: 4),
                     Text(context.l10n.interests,
                         style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text(context.l10n.interestsHint,
+                        style: const TextStyle(fontSize: 13)),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
@@ -612,6 +614,18 @@ class _HomeScreenState extends State<HomeScreen> {
               color: bio.isEmpty ? colors.onSurfaceVariant : colors.onSurface,
             ),
           ),
+          const SizedBox(height: 10),
+          if (_interests.isEmpty)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ActionChip(
+                avatar: const Icon(Icons.add_rounded, size: 16),
+                label: Text(context.l10n.addInterests),
+                onPressed: _openEditProfile,
+              ),
+            )
+          else
+            InterestChips(interests: _interests),
           const SizedBox(height: 14),
 
           // Buttons

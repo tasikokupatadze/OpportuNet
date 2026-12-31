@@ -22,20 +22,37 @@ String opportunityShareText(String title, String website, String appLine) => [
       appLine
     ].where((line) => line.isNotEmpty).join('\n');
 
+/// The page a listing's website field points to, or null when the field does
+/// not hold a web address (some listings have other text pasted there).
+Uri? websiteUri(String website) {
+  var text = website.trim();
+  // Links saved without a scheme ("example.org") can't be launched.
+  if (!text.contains(RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*://'))) {
+    text = 'https://$text';
+  }
+  final url = Uri.tryParse(text);
+  // Listings can start as drafts from outside feeds: web pages only.
+  if (url == null || !const {'https', 'http'}.contains(url.scheme)) return null;
+  // An email address parses as a page with a user name before the "@".
+  if (url.userInfo.isNotEmpty) return null;
+  // Uri percent-encodes characters that can't be in a host instead of failing.
+  final String host;
+  try {
+    host = Uri.decodeComponent(url.host);
+  } catch (_) {
+    return null;
+  }
+  final domain =
+      RegExp(r'^[\p{L}\p{M}\p{N}-]+(\.[\p{L}\p{M}\p{N}-]+)+$', unicode: true);
+  return domain.hasMatch(host) ? url : null;
+}
+
 class ActivityDetailsScreen extends StatelessWidget {
   final Map<String, dynamic> activity;
 
   const ActivityDetailsScreen({super.key, required this.activity});
 
-  Future<void> _launchWebsite(String website) async {
-    var text = website.trim();
-    // Links saved without a scheme ("example.org") can't be launched.
-    if (!text.contains(RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*://'))) {
-      text = 'https://$text';
-    }
-    final url = Uri.tryParse(text);
-    // Listings can start as drafts from outside feeds: web pages only.
-    if (url == null || !const {'https', 'http'}.contains(url.scheme)) return;
+  Future<void> _launchWebsite(Uri url) async {
     // Don't gate on canLaunchUrl: it reports false on Android 11+ when the
     // browser isn't visible to the app, even though launching works.
     await launchUrl(url, mode: LaunchMode.externalApplication);
@@ -63,7 +80,8 @@ class ActivityDetailsScreen extends StatelessWidget {
     final title = activity["title"] ?? "";
 
     final description = activity["description"] ?? "";
-    final website = activity["website"] ?? "";
+    final website = (activity["website"] ?? "").toString();
+    final websiteUrl = websiteUri(website);
     final rawAge =
         (activity["ageRequirements"] ?? activity["age"] ?? "").toString();
     final age = rawAge.trim().isEmpty ? context.l10n.notSpecified : rawAge;
@@ -81,7 +99,8 @@ class ActivityDetailsScreen extends StatelessWidget {
             builder: (buttonContext) => IconButton(
               tooltip: context.l10n.share,
               icon: Icon(Icons.share_outlined),
-              onPressed: () => _share(buttonContext, title, website),
+              onPressed: () => _share(
+                  buttonContext, title, websiteUrl == null ? '' : website),
             ),
           ),
           SaveOpportunityButton(data: activity),
@@ -172,9 +191,9 @@ class ActivityDetailsScreen extends StatelessWidget {
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
-                          onPressed: website.isEmpty
+                          onPressed: websiteUrl == null
                               ? null
-                              : () => _launchWebsite(website),
+                              : () => _launchWebsite(websiteUrl),
                           icon: Icon(Icons.open_in_new),
                           label: Text(
                             context.l10n.visitWebsite,

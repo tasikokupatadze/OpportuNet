@@ -1344,4 +1344,19 @@ class AppLocalizationsKa extends AppLocalizations {
 
   @override
   String get agree => 'ვეთანხმები';
+
+  @override
+  String get interestsHint =>
+      'ჩანს თქვენს პროფილზე და გვეხმარება თქვენთვის შესაფერისი შესაძლებლობების შერჩევაში.';
+
+  @override
+  String get addInterests => 'დაამატეთ ინტერესები';
+
+  @override
+  String get guestForYou =>
+      'შედით ანგარიშში, რომ ნახოთ თქვენს ასაკსა და ინტერესებზე მორგებული შესაძლებლობები.';
+
+  @override
+  String get invalidWebsite =>
+      'შეიყვანეთ ვებმისამართი, მაგალითად https://example.org.';
 }

@@ -195,6 +195,26 @@ class AppLogo extends StatelessWidget {
       );
 }
 
+/// Shown while the app finds out who is signed in. Looks like the native splash
+/// (white, logo 150 wide in the centre), so nothing jumps when it takes over.
+class LaunchScreen extends StatelessWidget {
+  const LaunchScreen({super.key});
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+        backgroundColor: Colors.white,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            Center(child: AppLogo(height: 30.5)),
+            Align(
+              alignment: Alignment(0, 0.3),
+              child: CircularProgressIndicator(color: brandBlueDark),
+            ),
+          ],
+        ),
+      );
+}
+
 final termsUri = Uri.parse(
     'https://docs.google.com/document/d/1mnCgKafSmjXpOZLhBrfHs9Dq5bXT9bx06oZ_BBjXV6k/edit?usp=sharing');
 final privacyUri = Uri.parse(
