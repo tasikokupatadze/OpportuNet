@@ -14,6 +14,7 @@ import 'pending_opportunities.dart';
 import 'roadmaps.dart';
 import 'saved_opportunities.dart';
 import 'schools.dart';
+import 'sponsored.dart';
 
 const Map<String, IconData> kCategories = {
   "olympiads": Icons.emoji_events_rounded,
@@ -280,6 +281,10 @@ int compareForYou(
 /// Ask AI uses these to describe listings to the assistant.
 String opportunityTitle(Map<String, dynamic> data) => _title(data);
 DateTime? opportunityDeadline(Map<String, dynamic> data) => _deadline(data);
+
+/// Last day an organizer paid to promote the listing (see sponsored.dart).
+DateTime? sponsoredUntil(Map<String, dynamic> data) =>
+    _date(data["sponsoredUntil"]);
 Set<String> opportunitySubjects(Map<String, dynamic> data) => _subjectsOf(data);
 
 bool _isFree(String cost) {
@@ -511,9 +516,15 @@ class _HomeFeedState extends State<HomeFeed> {
       child: StreamBuilder<List<Map<String, dynamic>>>(
         stream: _stream,
         builder: (context, snap) {
-          final items =
+          var items =
               (snap.data ?? <Map<String, dynamic>>[]).where(_matches).toList();
           _sortItems(items);
+          // Not where the student asked for something else: their saved list,
+          // or an order they picked.
+          if (!_savedOnly &&
+              (_sort == SortBy.deadline || _sort == SortBy.forYou)) {
+            items = sponsoredFirst(items);
+          }
 
           return CustomScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -1153,15 +1164,23 @@ class OpportunityCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (category != null)
-                          Text(
-                            categoryLabel(context, section),
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: colors.onSurfaceVariant,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (category != null)
+                              Text(
+                                categoryLabel(context, section),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: colors.onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            if (isSponsored(data)) const SponsoredLabel(),
+                          ],
+                        ),
                         Text(
                           title.isEmpty
                               ? context.l10n.untitledOpportunity

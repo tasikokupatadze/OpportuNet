@@ -352,3 +352,85 @@ exports.sendNewOpportunities = onSchedule({
   logger.info('New opportunity delivery finished.', { listings: listings.length, pushes });
   if (failed) logger.error('Some new opportunity pushes were not delivered.', { count: failed });
 });
+
+// ---------------------------------------------------------------------------
+// Sponsored alert, once a day at 16:00 Tbilisi time: at most one promoted
+// listing, only to students aged 16 or over who turned these alerts on and
+// whose age and interests it suits.
+const { sponsoredListing, nextSponsored, wantsSponsored, sponsoredMessage } =
+  require('./sponsored-alert');
+
+exports.sendSponsoredAlert = onSchedule({
+  schedule: 'every day 16:00', timeZone: 'Asia/Tbilisi', region,
+  timeoutSeconds: 540, memory: '256MiB', retryCount: 1,
+}, async (event) => {
+  const now = new Date(event.scheduleTime);
+  const today = tbilisiDay(now);
+  const run = now.toISOString();
+  const delivery = db.collection('_notificationDelivery');
+  // Where a run that crashed stopped, so its retry does not push twice.
+  const stateRef = delivery.doc('sponsoredAlert');
+  const saved = (await stateRef.get()).data();
+  const resumed = saved?.run === run ? saved : null;
+  if (resumed?.done) return;
+
+  const listings = [];
+  for (const section of SECTIONS) {
+    const snap = await db.collection(section).get();
+    for (const doc of snap.docs) {
+      const listing = sponsoredListing(section, doc.id, doc.data(), now);
+      if (listing) listings.push(listing);
+    }
+  }
+  const keyOf = ({ section, id }) => `${section}_${id}`;
+  let listing;
+  if (resumed) {
+    listing = listings.find((item) => keyOf(item) === resumed.key);
+  } else {
+    const lastSent = new Map(await Promise.all(listings.map(async (item) =>
+      [keyOf(item), (await delivery.doc(`sponsored_${keyOf(item)}`).get()).get('day')])));
+    listing = nextSponsored(listings, lastSent, today);
+  }
+  if (!listing) return;
+  const key = keyOf(listing);
+  let cursor = resumed?.cursor ?? null;
+  let pushes = resumed?.pushes ?? 0;
+  await stateRef.set({ run, key, cursor, pushes });
+  await delivery.doc(`sponsored_${key}`).set({ day: today });
+
+  let failed = 0;
+  for (;;) {
+    let query = db.collection('users').where('sponsoredAlerts', '==', true)
+      .orderBy(FieldPath.documentId()).limit(200);
+    if (cursor) query = query.startAfter(db.doc(cursor));
+    const page = await query.get();
+    const students = page.docs.filter((doc) => wantsSponsored(listing, doc.id, doc.data()));
+    const devices = (await Promise.all(students.map(async (doc) =>
+      (await doc.ref.collection('notificationDevices').get()).docs))).flat()
+      .map((doc) => ({ ref: doc.ref, ...deviceCandidate(doc.ref.path, doc.data(), null) }))
+      .filter((device) => device.token);
+    for (const [lang, group] of groupByLang(devices)) {
+      const byToken = new Map(group.map((device) => [device.token, device.ref]));
+      const send = (tokens) => getMessaging().sendEachForMulticast({
+        ...sponsoredMessage(listing, lang), tokens,
+      });
+      const removeInvalid = (token) => removeInvalidDevice(byToken.get(token), token);
+      const tokens = [...byToken.keys()];
+      const first = await deliverToTokens(tokens, null, send, removeInvalid);
+      const second = await deliverToTokens(tokens, first.retry, send, removeInvalid);
+      pushes += first.delivered + second.delivered;
+      failed += second.retry.length + first.undeliverable + second.undeliverable;
+    }
+    if (page.size < 200) break;
+    cursor = page.docs[page.docs.length - 1].ref.path;
+    await stateRef.set({ run, key, cursor, pushes });
+  }
+  // Shown to organizers next to the listing's views and saves.
+  await db.collection('opportunityStats').doc(key).set({
+    section: listing.section, opportunityId: listing.id,
+    days: { [today]: { alert: pushes } },
+  }, { merge: true });
+  await stateRef.set({ run, key, done: true });
+  logger.info('Sponsored alert finished.', { key, pushes });
+  if (failed) logger.error('Some sponsored alerts were not delivered.', { count: failed });
+});

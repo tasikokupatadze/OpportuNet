@@ -13,6 +13,7 @@ import 'moderation.dart';
 import 'notification_service.dart';
 import 'notification_widgets.dart';
 import 'saved_opportunities.dart' show kIdField;
+import 'sponsored.dart' show SponsoredAlertsSwitch;
 
 const recentNotificationLimit = 50;
 
@@ -350,6 +351,7 @@ class _NotificationInboxState extends State<_NotificationInbox> {
                       await service.enable();
                     }
                   },
+                  sponsoredAlerts: SponsoredAlertsSwitch(uid: widget.uid),
                   markingAllRead: _markingAll,
                   onMarkAllRead: () => _markAllRead(unread),
                   onOpen: _openingId != null
